@@ -81,23 +81,49 @@ func _build_board_and_door() -> void:
 	_cylinder(self, "DoorHandle", 0.045, 0.10, Vector3(2.95, 1.18, -8.30), Color("#b38a4e"))
 
 
+func _spawn_glb(path: String, node_name: String, at: Vector3, scale_value: Vector3 = Vector3.ONE) -> bool:
+	if not ResourceLoader.exists(path):
+		return false
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return false
+	var instance := packed.instantiate() as Node3D
+	if instance == null:
+		return false
+	instance.name = node_name
+	instance.position = at
+	instance.scale = scale_value
+	add_child(instance)
+	return true
+
+
 func _build_student_desks() -> void:
-	var wood := Color("#493126")
-	var dark_wood := Color("#30221d")
-	var metal := Color("#34383a")
 	for row in range(3):
 		for column in range(3):
 			var x := -2.15 + float(column) * 2.15
 			var z := -3.25 - float(row) * 1.55
-			_box(self, "StudentDeskTop", Vector3(1.18, 0.10, 0.72), Vector3(x, 0.92, z), wood, 0.56)
-			_box(self, "StudentDeskFront", Vector3(1.02, 0.30, 0.055), Vector3(x, 0.70, z + 0.30), dark_wood)
-			for leg_x in [-0.48, 0.48]:
-				for leg_z in [-0.26, 0.26]:
-					_box(self, "StudentDeskLeg", Vector3(0.055, 0.82, 0.055), Vector3(x + leg_x, 0.43, z + leg_z), metal, 0.48)
-			_box(self, "StudentChairSeat", Vector3(0.72, 0.10, 0.62), Vector3(x, 0.48, z + 0.82), dark_wood)
-			_box(self, "StudentChairBack", Vector3(0.72, 0.62, 0.09), Vector3(x, 0.82, z + 1.10), wood)
-			for leg_x in [-0.29, 0.29]:
-				_box(self, "StudentChairLeg", Vector3(0.045, 0.46, 0.045), Vector3(x + leg_x, 0.23, z + 0.82), metal)
+			var desk_ok := _spawn_glb("res://generated/school_desk.glb", "BlenderSchoolDesk", Vector3(x, 0.0, z))
+			if not desk_ok:
+				var wood := Color("#493126")
+				var dark_wood := Color("#30221d")
+				var metal := Color("#34383a")
+				_box(self, "StudentDeskTop", Vector3(1.18, 0.10, 0.72), Vector3(x, 0.92, z), wood, 0.56)
+				_box(self, "StudentDeskFront", Vector3(1.02, 0.30, 0.055), Vector3(x, 0.70, z + 0.30), dark_wood)
+				for leg_x in [-0.48, 0.48]:
+					for leg_z in [-0.26, 0.26]:
+						_box(self, "StudentDeskLeg", Vector3(0.055, 0.82, 0.055), Vector3(x + leg_x, 0.43, z + leg_z), metal, 0.48)
+
+			var chair_ok := _spawn_glb("res://generated/school_chair.glb", "BlenderSchoolChair", Vector3(x, 0.0, z + 0.92))
+			if not chair_ok:
+				var wood_fallback := Color("#493126")
+				var dark_fallback := Color("#30221d")
+				var metal_fallback := Color("#34383a")
+				_box(self, "StudentChairSeat", Vector3(0.72, 0.10, 0.62), Vector3(x, 0.48, z + 0.82), dark_fallback)
+				_box(self, "StudentChairBack", Vector3(0.72, 0.62, 0.09), Vector3(x, 0.82, z + 1.10), wood_fallback)
+				for leg_x in [-0.29, 0.29]:
+					_box(self, "StudentChairLeg", Vector3(0.045, 0.46, 0.045), Vector3(x + leg_x, 0.23, z + 0.82), metal_fallback)
+
+	_spawn_glb("res://generated/archive_cabinet.glb", "GeneratedArchiveCabinet", Vector3(-3.15, 0.0, -7.0), Vector3(0.9, 0.9, 0.9))
 
 
 func _build_wall_details() -> void:
