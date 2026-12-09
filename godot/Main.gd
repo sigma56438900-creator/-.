@@ -68,6 +68,7 @@ func _clear_layer() -> void:
 
 func _page(eyebrow: String, heading: String) -> VBoxContainer:
 	_clear_layer()
+	_add_3d_view()
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
