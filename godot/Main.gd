@@ -206,6 +206,26 @@ func _start_chapter(index: int) -> void:
 	_show_story()
 
 
+func _add_3d_view() -> void:
+	# Render the real 3D world behind the existing story UI.
+	var viewport_container := SubViewportContainer.new()
+	viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	viewport_container.stretch = true
+	viewport_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(viewport_container)
+
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(720, 1280)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.transparent_bg = false
+	viewport.handle_input_locally = false
+	viewport_container.add_child(viewport)
+
+	var world := Node3D.new()
+	world.set_script(load("res://FirstPersonView.gd"))
+	viewport.add_child(world)
+
+
 func _show_story() -> void:
 	var chapter: Dictionary = CHAPTERS[current_chapter]
 	var beats: Array = chapter["beats"]
@@ -213,10 +233,7 @@ func _show_story() -> void:
 	_clear_layer()
 
 	# First-person desk and open notebook.
-	var first_person := Control.new()
-	first_person.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	first_person.set_script(load("res://FirstPersonView.gd"))
-	layer.add_child(first_person)
+	_add_3d_view()
 
 	# Dialogue overlay at the top of the screen.
 	var top := VBoxContainer.new()
@@ -303,10 +320,7 @@ func _complete_chapter() -> void:
 
 func _show_notebook() -> void:
 	_clear_layer()
-	var first_person := Control.new()
-	first_person.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	first_person.set_script(load("res://FirstPersonView.gd"))
-	layer.add_child(first_person)
+	_add_3d_view()
 
 	var heading := Label.new()
 	heading.text = "BLACK INK  •  ЛИЧНАЯ ТЕТРАДЬ"
