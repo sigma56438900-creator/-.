@@ -88,7 +88,7 @@ func _setup_input() -> void:
 	_add_key_action("move_left", KEY_LEFT)
 	_add_key_action("move_right", KEY_RIGHT)
 	_add_key_action("interact", KEY_E)
-	_add_key_action("crouch", KEY_CTRL)
+	_add_key_action("crouch", KEY_C)
 
 
 func _add_key_action(action_name: String, keycode: Key) -> void:
@@ -135,6 +135,13 @@ func _build_school() -> void:
 			var room_name: String = ROOM_NAMES[i + (6 if side == 1 else 0)]
 			var room_type: String = ROOM_TYPES[i + (6 if side == 1 else 0)]
 			_build_room(center_x, side, room_z, room_name, room_type, plaster, dark_trim, floor_color)
+			if i == 0:
+				_solid_box("CorridorWallStart", Vector3(5.0, 3.8, 0.2), Vector3(-39.5, 1.8, float(side) * 2.72), plaster)
+			if i == ROOM_CENTERS.size() - 1:
+				_solid_box("CorridorWallEnd", Vector3(5.0, 3.8, 0.2), Vector3(39.5, 1.8, float(side) * 2.72), plaster)
+			if i < ROOM_CENTERS.size() - 1:
+				var gap_center := (center_x + float(ROOM_CENTERS[i + 1])) * 0.5
+				_solid_box("CorridorWallBetweenRooms", Vector3(2.8, 3.8, 0.2), Vector3(gap_center, 1.8, float(side) * 2.72), plaster)
 
 	# Corridor lamps and wall details.
 	for lamp_index in range(9):
@@ -350,7 +357,7 @@ func _update_npcs(delta: float) -> void:
 		var direction := destination - npc.position
 		if direction.length() > 0.12:
 			npc.position = npc.position.move_toward(destination, float(data["speed"]) * delta)
-			npc.look_at(Vector3(destination.x, npc.position.y + 1.0, destination.z), Vector3.UP)
+			npc.look_at(destination, Vector3.UP)
 		else:
 			data["target"] = (target_index + 1) % points.size()
 
