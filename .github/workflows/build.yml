@@ -56,7 +56,7 @@ jobs:
           set -euo pipefail
           cp Icon.png godot/assets/Icon.png
           cp icon.png godot/assets/loading_screen.png
-          curl -L --fail --retry 3 "https://v3b.fal.media/files/b/0ab5c665/RhTd1gxb9H5WHQoYZpLE5_a_cinematic_horror_themed_vertical_composition_o.png" -o godot/assets/main_menu.png
+          curl -L --fail --retry 3 "https://v3b.fal.media/files/b/0ab5c6ae/1zd-WTfEvHM5kfgRPkNid_a_dark_cinematic_horror_themed_school_hallway_sc.png" -o godot/assets/main_menu.png
           test -s godot/assets/main_menu.png
           mkdir -p "$HOME/.android"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"

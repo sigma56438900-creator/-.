@@ -221,24 +221,24 @@ func _show_title() -> void:
 	layer.add_child(artwork)
 
 	var veil := ColorRect.new()
-	veil.color = Color(0.008, 0.003, 0.004, 0.16)
+	veil.color = Color(0.008, 0.003, 0.004, 0.12)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(veil)
 
 	var logo := VBoxContainer.new()
-	logo.position = Vector2(28, 112)
-	logo.size = Vector2(390, 118)
-	logo.add_theme_constant_override("separation", -8)
+	logo.position = Vector2(52, 72)
+	logo.size = Vector2(390, 142)
+	logo.add_theme_constant_override("separation", -9)
 	layer.add_child(logo)
-	_label(logo, "BLACK", 43, Color("#eee8e4"))
-	_label(logo, "INK", 48, Color("#d51e2b"))
-	_label(logo, "ИСТОРИЯ НАЧИНАЕТСЯ С ИМЕНИ", 11, Color("#d7b6ad"))
+	_label(logo, "BLACK", 54, Color("#eee8e4"))
+	_label(logo, "INK", 58, Color("#d51e2b"))
+	_label(logo, "ИСТОРИЯ НАЧИНАЕТСЯ С ИМЕНИ", 12, Color("#d7b6ad"))
 
 	var menu := VBoxContainer.new()
-	menu.position = Vector2(28, 292)
-	menu.size = Vector2(350, 342)
-	menu.add_theme_constant_override("separation", 12)
+	menu.position = Vector2(48, 260)
+	menu.size = Vector2(390, 360)
+	menu.add_theme_constant_override("separation", 13)
 	layer.add_child(menu)
 	_menu_button(menu, "НОВАЯ ИГРА", Callable(self, "_new_story"))
 	_menu_button(menu, "ПРОДОЛЖИТЬ", Callable(self, "_show_chapters"))
@@ -246,16 +246,16 @@ func _show_title() -> void:
 	_menu_button(menu, "ВЫХОД", Callable(get_tree(), "quit"))
 
 	var settings := _menu_button(layer, "⚙", Callable(self, "_show_settings"))
-	settings.position = Vector2(622, 28)
-	settings.size = Vector2(68, 68)
-	settings.custom_minimum_size = Vector2(68, 68)
+	settings.position = Vector2(1180, 24)
+	settings.size = Vector2(72, 72)
+	settings.custom_minimum_size = Vector2(72, 72)
 	settings.add_theme_font_size_override("font_size", 30)
 
 	var version := Label.new()
-	version.text = "BLACK INK\nV1.0"
-	version.position = Vector2(28, 1150)
-	version.size = Vector2(150, 70)
-	version.add_theme_font_size_override("font_size", 16)
+	version.text = "BLACK INK  •  V1.0"
+	version.position = Vector2(48, 674)
+	version.size = Vector2(250, 28)
+	version.add_theme_font_size_override("font_size", 14)
 	version.add_theme_color_override("font_color", Color("#ef2935"))
 	version.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(version)

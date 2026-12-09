@@ -535,13 +535,13 @@ func _build_hud() -> void:
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(status_label)
 
-	_make_hold_button(root, "▲", "move_forward", Vector2(92, 962))
-	_make_hold_button(root, "◀", "move_left", Vector2(22, 1032))
-	_make_hold_button(root, "▼", "move_back", Vector2(92, 1032))
-	_make_hold_button(root, "▶", "move_right", Vector2(162, 1032))
-	_make_action_button(root, "ВЗЯТЬ", Vector2(548, 1008), Vector2(148, 62), Callable(self, "_try_interact"))
-	_make_action_button(root, "ПРИСЕСТЬ", Vector2(548, 1080), Vector2(148, 58), Callable(self, "_toggle_crouch"))
-	_make_action_button(root, "МЕНЮ", Vector2(22, 232), Vector2(112, 48), Callable(self, "_return_to_menu"))
+	_make_hold_button(root, "▲", "move_forward", Vector2(96, 528))
+	_make_hold_button(root, "◀", "move_left", Vector2(26, 596))
+	_make_hold_button(root, "▼", "move_back", Vector2(96, 596))
+	_make_hold_button(root, "▶", "move_right", Vector2(166, 596))
+	_make_action_button(root, "ВЗЯТЬ", Vector2(1090, 540), Vector2(164, 62), Callable(self, "_try_interact"))
+	_make_action_button(root, "ПРИСЕСТЬ", Vector2(1090, 612), Vector2(164, 58), Callable(self, "_toggle_crouch"))
+	_make_action_button(root, "МЕНЮ", Vector2(1130, 22), Vector2(124, 48), Callable(self, "_return_to_menu"))
 
 
 func _make_hold_button(parent: Control, caption: String, action_name: String, at: Vector2) -> void:
