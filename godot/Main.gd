@@ -155,19 +155,47 @@ func _button(parent: Node, caption: String, action: Callable, disabled := false)
 
 
 func _show_title() -> void:
-	var page := _page("ИНТЕРАКТИВНАЯ МИСТИЧЕСКАЯ ИСТОРИЯ", "BLACK INK")
-	_label(page, "Некоторые истории не хотят оставаться на бумаге.", 17, MUTED)
-	_button(page, "ИССЛЕДОВАТЬ ШКОЛУ", Callable(self, "_start_exploration"))
-	var art := _card(page)
-	_label(art, "✦   АРХИВ ЗАБЫТЫХ ИМЁН   ✦", 13, GOLD)
-	_label(art, "Пять глав. Три персонажа. Твои решения меняют то, как закончится история.", 16, INK)
-	var spacer := Control.new()
-	spacer.custom_minimum_size.y = 12
-	page.add_child(spacer)
-	_button(page, "НОВАЯ ИСТОРИЯ", Callable(self, "_new_story"))
-	_button(page, "ПРОДОЛЖИТЬ", Callable(self, "_show_chapters"), unlocked_chapter == 0 and completed_chapters.is_empty())
-	_button(page, "ВЫБРАТЬ ГЛАВУ", Callable(self, "_show_chapters"))
-	_label(page, "BLACK INK  •  GODOT EDITION", 11, MUTED)
+	_clear_layer()
+	# Approved BLACK INK menu artwork, displayed edge-to-edge in landscape.
+	var artwork := TextureRect.new()
+	artwork.texture = load("res://assets/main_menu.webp")
+	artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	artwork.stretch_mode = TextureRect.STRETCH_SCALE
+	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(artwork)
+
+	# Invisible hit areas preserve the exact visual artwork and make its buttons interactive.
+	_add_menu_hit_area(Rect2(72, 270, 340, 66), Callable(self, "_new_story"))
+	_add_menu_hit_area(Rect2(72, 360, 340, 66), Callable(self, "_show_chapters"))
+	_add_menu_hit_area(Rect2(72, 450, 340, 66), Callable(self, "_show_settings"))
+	_add_menu_hit_area(Rect2(72, 540, 340, 66), Callable(get_tree(), "quit"))
+	_add_menu_hit_area(Rect2(1175, 12, 88, 88), Callable(self, "_show_settings"))
+
+
+func _add_menu_hit_area(rect: Rect2, action: Callable) -> void:
+	var hit := Button.new()
+	hit.position = rect.position
+	hit.size = rect.size
+	hit.focus_mode = Control.FOCUS_NONE
+	hit.text = ""
+	hit.flat = true
+	var transparent := StyleBoxFlat.new()
+	transparent.bg_color = Color(0, 0, 0, 0)
+	transparent.border_color = Color(0, 0, 0, 0)
+	transparent.set_border_width_all(0)
+	hit.add_theme_stylebox_override("normal", transparent)
+	hit.add_theme_stylebox_override("hover", transparent)
+	hit.add_theme_stylebox_override("pressed", transparent)
+	hit.add_theme_stylebox_override("focus", transparent)
+	hit.pressed.connect(action)
+	layer.add_child(hit)
+
+
+func _show_settings() -> void:
+	var page := _page("BLACK INK", "Настройки")
+	_label(page, "Звук и управление можно будет настроить здесь.", 17, MUTED)
+	_button(page, "В ГЛАВНОЕ МЕНЮ", Callable(self, "_show_title"))
 
 
 func _start_exploration() -> void:
@@ -221,7 +249,7 @@ func _add_3d_view() -> void:
 	layer.add_child(viewport_container)
 
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(720, 1280)
+	viewport.size = Vector2i(1280, 720)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.transparent_bg = false
 	viewport.handle_input_locally = false
@@ -338,7 +366,7 @@ func _show_notebook() -> void:
 
 	var instruction := Label.new()
 	instruction.text = "ВПИШИ ИМЯ ВЫМЫШЛЕННОГО ПЕРСОНАЖА"
-	instruction.position = Vector2(112, 565)
+	instruction.position = Vector2(392, 290)
 	instruction.size = Vector2(496, 42)
 	instruction.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	instruction.add_theme_font_size_override("font_size", 14)
@@ -351,7 +379,7 @@ func _show_notebook() -> void:
 	name_input.text = written_name
 	name_input.max_length = 24
 	name_input.clear_button_enabled = true
-	name_input.position = Vector2(135, 625)
+	name_input.position = Vector2(415, 345)
 	name_input.size = Vector2(450, 58)
 	name_input.add_theme_font_size_override("font_size", 20)
 	name_input.add_theme_color_override("font_color", Color("#30211b"))
@@ -370,7 +398,7 @@ func _show_notebook() -> void:
 	if not notebook_message.is_empty():
 		var note := Label.new()
 		note.text = notebook_message
-		note.position = Vector2(105, 710)
+		note.position = Vector2(385, 425)
 		note.size = Vector2(510, 100)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		note.add_theme_font_size_override("font_size", 14)
@@ -380,7 +408,7 @@ func _show_notebook() -> void:
 	elif not written_name.is_empty():
 		var note := Label.new()
 		note.text = "ПОСЛЕДНЯЯ ЗАПИСЬ: " + written_name
-		note.position = Vector2(110, 710)
+		note.position = Vector2(390, 425)
 		note.size = Vector2(500, 48)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		note.add_theme_font_size_override("font_size", 15)
@@ -388,10 +416,10 @@ func _show_notebook() -> void:
 		layer.add_child(note)
 
 	var save_button := _button(layer, "НАПИСАТЬ ЧЕРНИЛАМИ", Callable(self, "_record_name").bind(name_input))
-	save_button.position = Vector2(90, 930)
+	save_button.position = Vector2(370, 535)
 	save_button.size = Vector2(540, 58)
 	var back_button := _button(layer, "ВЕРНУТЬСЯ К ИСТОРИИ", Callable(self, "_show_story"))
-	back_button.position = Vector2(90, 1000)
+	back_button.position = Vector2(370, 610)
 	back_button.size = Vector2(540, 58)
 
 
