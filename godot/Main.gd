@@ -210,24 +210,58 @@ func _show_story() -> void:
 	var chapter: Dictionary = CHAPTERS[current_chapter]
 	var beats: Array = chapter["beats"]
 	var beat: Dictionary = beats[beat_index]
-	var page := _page("ГЛАВА %02d  •  СЦЕНА %02d ИЗ %02d" % [current_chapter + 1, beat_index + 1, beats.size()], str(chapter["title"]))
-	_label(page, str(chapter["subtitle"]), 14, MUTED)
-	var scene_card := _card(page)
-	_label(scene_card, str(beat["location"]), 11, GOLD)
-	_label(scene_card, str(beat["speaker"]), 22, INK)
-	_label(scene_card, str(beat["role"]), 13, MUTED)
-	_label(scene_card, str(beat["text"]), 17, INK)
+	_clear_layer()
+
+	# First-person desk and open notebook.
+	var first_person := Control.new()
+	first_person.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	first_person.set_script(load("res://FirstPersonView.gd"))
+	layer.add_child(first_person)
+
+	# Dialogue overlay at the top of the screen.
+	var top := VBoxContainer.new()
+	top.anchor_left = 0.0
+	top.anchor_top = 0.0
+	top.anchor_right = 1.0
+	top.anchor_bottom = 0.0
+	top.offset_left = 20
+	top.offset_top = 22
+	top.offset_right = -20
+	top.offset_bottom = 405
+	top.add_theme_constant_override("separation", 8)
+	layer.add_child(top)
+	_label(top, "BLACK INK  •  ГЛАВА %02d / СЦЕНА %02d" % [current_chapter + 1, beat_index + 1], 11, GOLD)
+	_label(top, str(chapter["title"]), 27, INK)
+	var dialogue := _card(top)
+	_label(dialogue, str(beat["location"]), 10, GOLD)
+	_label(dialogue, str(beat["speaker"]), 20, INK)
+	_label(dialogue, str(beat["role"]), 12, MUTED)
+	_label(dialogue, str(beat["text"]), 15, INK)
 	if not last_result.is_empty():
-		var result_card := _card(page)
-		_label(result_card, "ПОСЛЕДСТВИЕ ВЫБОРА", 11, GOLD)
-		_label(result_card, last_result, 15, MUTED)
+		_label(dialogue, "ПОСЛЕДСТВИЕ: " + last_result, 13, GOLD)
 		last_result = ""
-	_label(page, "КАК ПОСТУПИШЬ?", 11, GOLD)
+
+	# Choice controls sit over the lower edge of the notebook.
+	var bottom := VBoxContainer.new()
+	bottom.anchor_left = 0.0
+	bottom.anchor_top = 1.0
+	bottom.anchor_right = 1.0
+	bottom.anchor_bottom = 1.0
+	bottom.offset_left = 20
+	bottom.offset_top = -310
+	bottom.offset_right = -20
+	bottom.offset_bottom = -18
+	bottom.add_theme_constant_override("separation", 7)
+	layer.add_child(bottom)
+	_label(bottom, "ТВОЁ РЕШЕНИЕ", 11, GOLD)
 	var choices: Array = beat.get("choices", [])
 	for choice in choices:
-		_button(page, str(choice["text"]), Callable(self, "_choose").bind(choice))
-	_button(page, "ОТКРЫТЬ ТЕТРАДЬ", Callable(self, "_show_notebook"))
-	_button(page, "К СПИСКУ ГЛАВ", Callable(self, "_show_chapters"))
+		_button(bottom, str(choice["text"]), Callable(self, "_choose").bind(choice))
+	var utility_row := HBoxContainer.new()
+	utility_row.add_theme_constant_override("separation", 8)
+	bottom.add_child(utility_row)
+	_button(utility_row, "ТЕТРАДЬ", Callable(self, "_show_notebook"))
+	_button(utility_row, "ГЛАВЫ", Callable(self, "_show_chapters"))
 
 
 func _choose(choice: Dictionary) -> void:
