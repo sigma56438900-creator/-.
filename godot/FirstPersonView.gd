@@ -1,82 +1,195 @@
-extends Control
+extends Node3D
 
-var hand_motion := 0.0
-var page_glow := 0.0
+# BLACK INK — procedural first-person 3D desk scene.
+# All geometry is real Godot 3D mesh geometry, not a 2D drawing.
+
+var left_hand: Node3D
+var right_hand: Node3D
+var pen: Node3D
+var elapsed := 0.0
+
 
 func _ready() -> void:
-	set_process(true)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_environment()
+	_build_desk()
+	_build_notebook()
+	_build_hands()
+	_build_lighting()
+
 
 func _process(delta: float) -> void:
-	hand_motion += delta
-	page_glow += delta * 0.7
-	queue_redraw()
+	elapsed += delta
+	if left_hand:
+		left_hand.position.y = 0.815 + sin(elapsed * 1.35) * 0.006
+	if right_hand:
+		right_hand.position.y = 0.815 + sin(elapsed * 1.55 + 0.7) * 0.009
+	if pen:
+		pen.rotation.z = deg_to_rad(-24.0) + sin(elapsed * 1.55 + 0.7) * 0.018
 
-func _poly(points: Array, color: Color) -> void:
-	draw_colored_polygon(PackedVector2Array(points), color)
 
-func _draw() -> void:
-	var sx := size.x / 720.0
-	var sy := size.y / 1280.0
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
+func _material(color: Color, roughness := 0.82, metallic := 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
 
-	# Dark wooden desk and subtle grain.
-	draw_rect(Rect2(0, 0, 720, 1280), Color("#17100f"))
-	for i in range(18):
-		var y := float(i) * 78.0
-		draw_line(Vector2(0, y), Vector2(720, y + 9.0), Color(0.31, 0.19, 0.15, 0.18), 2.0)
-		draw_line(Vector2(0, y + 31.0), Vector2(720, y + 39.0), Color(0.02, 0.015, 0.015, 0.22), 1.0)
-	# Warm pool of light behind the book.
-	for i in range(9):
-		var r := 470.0 - float(i) * 34.0
-		draw_circle(Vector2(360, 710), r, Color(0.68, 0.39, 0.20, 0.012))
 
-	# Book shadow, leather cover and page block.
-	_poly([Vector2(63, 404), Vector2(655, 427), Vector2(675, 1054), Vector2(54, 1031)], Color("#080606"))
-	_poly([Vector2(76, 385), Vector2(648, 405), Vector2(659, 1034), Vector2(61, 1012)], Color("#35201b"))
-	_poly([Vector2(88, 400), Vector2(365, 416), Vector2(358, 1018), Vector2(73, 1002)], Color("#d5c4a4"))
-	_poly([Vector2(365, 416), Vector2(637, 427), Vector2(648, 1030), Vector2(358, 1018)], Color("#cbbb9d"))
-	# Page edges and central binding.
-	_poly([Vector2(350, 416), Vector2(374, 417), Vector2(368, 1019), Vector2(350, 1018)], Color("#75604b"))
-	draw_line(Vector2(357, 425), Vector2(359, 1008), Color("#4b382d"), 4.0)
-	draw_line(Vector2(365, 426), Vector2(367, 1009), Color("#eee0c2"), 2.0)
-	# Page texture and ruled lines.
-	for i in range(19):
-		var y := 488.0 + float(i) * 25.0
-		draw_line(Vector2(115, y), Vector2(332, y + 7.0), Color(0.39, 0.28, 0.21, 0.23), 1.0)
-		draw_line(Vector2(391, y + 8.0), Vector2(610, y + 15.0), Color(0.39, 0.28, 0.21, 0.20), 1.0)
-	# Decorative page corners and ink marks.
-	draw_line(Vector2(111, 451), Vector2(327, 462), Color("#a18b6e"), 2.0)
-	draw_line(Vector2(394, 469), Vector2(614, 478), Color("#a18b6e"), 2.0)
-	_poly([Vector2(122, 462), Vector2(130, 458), Vector2(137, 464), Vector2(130, 471)], Color("#5b3029"))
-	draw_circle(Vector2(586, 965), 3.0, Color("#6a332d"))
-	# A few handwritten-looking ink strokes.
-	for j in range(4):
-		var yy := 555.0 + float(j) * 53.0
-		draw_polyline(PackedVector2Array([Vector2(145, yy), Vector2(159, yy - 5), Vector2(171, yy + 2), Vector2(184, yy - 7), Vector2(198, yy + 1), Vector2(215, yy - 3)]), Color(0.20, 0.12, 0.11, 0.58), 2.2, true)
-		draw_polyline(PackedVector2Array([Vector2(417, yy + 8), Vector2(430, yy + 2), Vector2(442, yy + 11), Vector2(456, yy + 1), Vector2(472, yy + 8)]), Color(0.20, 0.12, 0.11, 0.52), 2.0, true)
+func _box(parent: Node3D, node_name: String, dimensions: Vector3, at: Vector3, color: Color, roughness := 0.82) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	instance.mesh = mesh
+	instance.material_override = _material(color, roughness)
+	instance.position = at
+	parent.add_child(instance)
+	return instance
 
-	# Left hand resting on the lower corner of the notebook.
-	var bob := sin(hand_motion * 1.7) * 3.0
-	_poly([Vector2(0, 1085), Vector2(52, 1038), Vector2(101, 1018), Vector2(144, 1034), Vector2(172, 1080), Vector2(163, 1167), Vector2(113, 1225), Vector2(0, 1237)], Color("#5a3027"))
-	_poly([Vector2(8, 1092), Vector2(58, 1054), Vector2(103, 1036), Vector2(140, 1050), Vector2(160, 1090), Vector2(146, 1157), Vector2(105, 1207), Vector2(15, 1218)], Color("#bd8064"))
-	_poly([Vector2(65, 1060), Vector2(91, 1035), Vector2(120, 1039), Vector2(140, 1060), Vector2(129, 1090), Vector2(99, 1101), Vector2(72, 1088)], Color("#d69a7a"))
-	draw_line(Vector2(74, 1072), Vector2(117, 1079), Color("#e6b397", 0.65), 3.0)
 
-	# Right hand holding a fountain pen; subtle idle movement.
-	var pen_shift := bob
-	_poly([Vector2(720, 1024), Vector2(670, 1000), Vector2(622, 1015), Vector2(585, 1064), Vector2(570, 1120), Vector2(596, 1172), Vector2(664, 1214), Vector2(720, 1227)], Color("#512a24"))
-	_poly([Vector2(720, 1040), Vector2(675, 1020), Vector2(633, 1035), Vector2(600, 1074), Vector2(589, 1122), Vector2(612, 1160), Vector2(675, 1198), Vector2(720, 1208)], Color("#c48769"))
-	_poly([Vector2(617, 1050 + pen_shift), Vector2(591, 1016 + pen_shift), Vector2(574, 978 + pen_shift), Vector2(562, 936 + pen_shift), Vector2(574, 918 + pen_shift), Vector2(596, 949 + pen_shift), Vector2(624, 1000 + pen_shift), Vector2(648, 1034 + pen_shift)], Color("#d49a7b"))
-	# Fountain pen barrel, nib and highlights.
-	_poly([Vector2(579, 952 + pen_shift), Vector2(597, 943 + pen_shift), Vector2(455, 653 + pen_shift), Vector2(438, 662 + pen_shift)], Color("#171719"))
-	_poly([Vector2(582, 950 + pen_shift), Vector2(589, 946 + pen_shift), Vector2(448, 657 + pen_shift), Vector2(441, 661 + pen_shift)], Color("#b38a50"))
-	_poly([Vector2(438, 662 + pen_shift), Vector2(455, 653 + pen_shift), Vector2(425, 625 + pen_shift)], Color("#d6bd8b"))
-	draw_line(Vector2(584, 950 + pen_shift), Vector2(447, 661 + pen_shift), Color("#e1c48b"), 2.0)
-	draw_line(Vector2(617, 1052), Vector2(650, 1084), Color("#edb99b", 0.55), 3.0)
+func _sphere(parent: Node3D, node_name: String, dimensions: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	instance.mesh = mesh
+	instance.scale = dimensions
+	instance.material_override = _material(color, 0.72)
+	instance.position = at
+	parent.add_child(instance)
+	return instance
 
-	# Soft vignette.
-	for i in range(7):
-		var alpha := 0.025 + float(i) * 0.012
-		draw_rect(Rect2(0, 0, 720, 24 + i * 18), Color(0.02, 0.01, 0.01, alpha))
-		draw_rect(Rect2(0, 1230 - i * 18, 720, 50 + i * 18), Color(0.02, 0.01, 0.01, alpha))
+
+func _cylinder(parent: Node3D, node_name: String, top: float, bottom: float, height: float, at: Vector3, color: Color, metallic := 0.0) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = 16
+	instance.mesh = mesh
+	instance.material_override = _material(color, 0.34 if metallic > 0.0 else 0.7, metallic)
+	instance.position = at
+	parent.add_child(instance)
+	return instance
+
+
+func _build_environment() -> void:
+	var world := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("#171311")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#b69a7d")
+	environment.ambient_light_energy = 0.48
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world.environment = environment
+	add_child(world)
+
+	var camera := Camera3D.new()
+	camera.name = "FirstPersonCamera"
+	camera.position = Vector3(0.0, 1.62, 2.65)
+	camera.fov = 54.0
+	camera.current = true
+	add_child(camera)
+	camera.look_at(Vector3(0.0, 0.82, -0.42), Vector3.UP)
+
+	# Archive wall and tall wooden bookcases.
+	_box(self, "ArchiveBackWall", Vector3(8.0, 4.0, 0.18), Vector3(0.0, 1.8, -2.25), Color("#211a18"))
+	for side in [-1.0, 1.0]:
+		var x := side * 2.15
+		_box(self, "BookcaseSide", Vector3(0.12, 2.35, 0.48), Vector3(x, 1.35, -1.98), Color("#38251e"))
+		_box(self, "BookcaseTop", Vector3(1.2, 0.10, 0.5), Vector3(x, 2.52, -1.98), Color("#4b3024"))
+		for shelf in range(4):
+			var y := 0.58 + float(shelf) * 0.55
+			_box(self, "ArchiveShelf", Vector3(1.18, 0.065, 0.48), Vector3(x, y, -1.98), Color("#60402d"))
+			for book_index in range(5):
+				var book_color := [Color("#56302b"), Color("#34413b"), Color("#786044"), Color("#292d36"), Color("#6a4936")][(book_index + shelf) % 5]
+				var book := _box(self, "OldArchiveBook", Vector3(0.13, 0.32 + float((book_index + shelf) % 3) * 0.045, 0.29), Vector3(x - 0.43 + float(book_index) * 0.19, y + 0.19, -1.99), book_color)
+				book.rotation.z = deg_to_rad(float((book_index % 3) - 1) * 2.0)
+
+
+func _build_desk() -> void:
+	_box(self, "Floor", Vector3(12.0, 0.12, 12.0), Vector3(0.0, -0.18, -1.0), Color("#211916"))
+	_box(self, "HeavyOakDesk", Vector3(3.8, 0.18, 2.8), Vector3(0.0, 0.66, -0.28), Color("#493025"), 0.48)
+	_box(self, "DeskFrontApron", Vector3(3.5, 0.34, 0.16), Vector3(0.0, 0.39, 0.98), Color("#302019"))
+	for x in [-1.55, 1.55]:
+		for z in [-1.25, 0.82]:
+			_box(self, "DeskLeg", Vector3(0.16, 1.05, 0.16), Vector3(x, 0.05, z), Color("#33231d"))
+
+
+func _build_notebook() -> void:
+	# Leather cover, thick page block and the two open pages.
+	_box(self, "LeatherCover", Vector3(1.42, 0.075, 1.12), Vector3(0.0, 0.795, -0.48), Color("#35201b"), 0.58)
+	_box(self, "PageBlock", Vector3(1.32, 0.035, 1.035), Vector3(0.0, 0.842, -0.48), Color("#bca987"), 0.94)
+	_box(self, "LeftPage", Vector3(0.645, 0.012, 1.005), Vector3(-0.326, 0.867, -0.48), Color("#e0d1b3"), 0.98)
+	_box(self, "RightPage", Vector3(0.645, 0.012, 1.005), Vector3(0.326, 0.867, -0.48), Color("#e5d7bb"), 0.98)
+	_box(self, "CentralBinding", Vector3(0.045, 0.025, 1.02), Vector3(0.0, 0.873, -0.48), Color("#79604a"))
+	for row in range(13):
+		var z := -0.91 + float(row) * 0.072
+		_box(self, "LeftPageRule", Vector3(0.48, 0.0025, 0.003), Vector3(-0.34, 0.876, z), Color("#a18b70"))
+		_box(self, "RightPageRule", Vector3(0.48, 0.0025, 0.003), Vector3(0.34, 0.876, z), Color("#a18b70"))
+	# Small brass corners and an embossed title plate.
+	for x in [-0.64, 0.64]:
+		for z in [-0.98, 0.02]:
+			_box(self, "BrassBookCorner", Vector3(0.045, 0.012, 0.045), Vector3(x, 0.881, z), Color("#a9874f"), 0.3)
+	_box(self, "TitlePlate", Vector3(0.34, 0.012, 0.11), Vector3(0.0, 0.883, -0.93), Color("#9b7948"), 0.32)
+
+
+func _build_hands() -> void:
+	var skin := Color("#b9785e")
+	var skin_light := Color("#d49a7c")
+	var sleeve := Color("#292b31")
+
+	left_hand = Node3D.new()
+	left_hand.name = "LeftHand3D"
+	left_hand.position = Vector3(-0.73, 0.815, 0.28)
+	add_child(left_hand)
+	_box(left_hand, "LeftSleeve", Vector3(0.38, 0.20, 0.42), Vector3(-0.02, -0.015, 0.28), sleeve)
+	_sphere(left_hand, "LeftPalm", Vector3(0.34, 0.14, 0.28), Vector3(0.0, 0.045, 0.0), skin)
+	for finger in range(4):
+		var fx := -0.115 + float(finger) * 0.075
+		_sphere(left_hand, "LeftFinger", Vector3(0.065, 0.075, 0.19), Vector3(fx, 0.055, -0.12), skin_light)
+	_sphere(left_hand, "LeftThumb", Vector3(0.10, 0.075, 0.17), Vector3(0.19, 0.06, 0.015), skin)
+
+	right_hand = Node3D.new()
+	right_hand.name = "RightHand3D"
+	right_hand.position = Vector3(0.72, 0.815, 0.30)
+	add_child(right_hand)
+	_box(right_hand, "RightSleeve", Vector3(0.40, 0.20, 0.44), Vector3(0.04, -0.015, 0.30), sleeve)
+	_sphere(right_hand, "RightPalm", Vector3(0.34, 0.14, 0.29), Vector3(0.0, 0.045, 0.0), skin)
+	for finger in range(4):
+		var fx := -0.12 + float(finger) * 0.075
+		_sphere(right_hand, "RightFinger", Vector3(0.065, 0.075, 0.18), Vector3(fx, 0.06, -0.12), skin_light)
+	_sphere(right_hand, "RightThumb", Vector3(0.11, 0.08, 0.17), Vector3(-0.18, 0.06, -0.015), skin)
+
+	pen = Node3D.new()
+	pen.name = "FountainPen3D"
+	pen.position = Vector3(-0.12, 0.13, -0.10)
+	pen.rotation_degrees = Vector3(22.0, 0.0, -24.0)
+	right_hand.add_child(pen)
+	_cylinder(pen, "BlackPenBarrel", 0.018, 0.018, 0.58, Vector3(0.0, 0.0, 0.0), Color("#17191c"), 0.18)
+	_cylinder(pen, "BrassPenBand", 0.022, 0.022, 0.045, Vector3(0.0, 0.0, -0.19), Color("#c09a5e"), 0.72)
+	_cylinder(pen, "GoldNib", 0.0, 0.022, 0.09, Vector3(0.0, 0.0, -0.33), Color("#d7bd85"), 0.8)
+
+
+func _build_lighting() -> void:
+	var key_light := DirectionalLight3D.new()
+	key_light.name = "WarmArchiveKeyLight"
+	key_light.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	key_light.light_color = Color("#ffd7a3")
+	key_light.light_energy = 1.25
+	key_light.shadow_enabled = true
+	key_light.directional_shadow_max_distance = 12.0
+	add_child(key_light)
+
+	var fill := OmniLight3D.new()
+	fill.name = "DeskLampGlow"
+	fill.position = Vector3(-1.0, 2.25, 0.1)
+	fill.light_color = Color("#d99b62")
+	fill.light_energy = 1.0
+	fill.omni_range = 4.5
+	fill.shadow_enabled = false
+	add_child(fill)
