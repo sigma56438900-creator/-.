@@ -11,6 +11,7 @@ var elapsed := 0.0
 
 func _ready() -> void:
 	_build_environment()
+	_build_generated_room()
 	_build_desk()
 	_build_notebook()
 	_build_hands()
@@ -109,6 +110,13 @@ func _build_environment() -> void:
 				var book_color := [Color("#56302b"), Color("#34413b"), Color("#786044"), Color("#292d36"), Color("#6a4936")][(book_index + shelf) % 5]
 				var book := _box(self, "OldArchiveBook", Vector3(0.13, 0.32 + float((book_index + shelf) % 3) * 0.045, 0.29), Vector3(x - 0.43 + float(book_index) * 0.19, y + 0.19, -1.99), book_color)
 				book.rotation.z = deg_to_rad(float((book_index % 3) - 1) * 2.0)
+
+
+func _build_generated_room() -> void:
+	var room_builder := Node3D.new()
+	room_builder.set_script(load("res://RoomBuilder.gd"))
+	add_child(room_builder)
+	room_builder.build_room()
 
 
 func _build_desk() -> void:
