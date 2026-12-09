@@ -91,7 +91,7 @@ func _setup_input() -> void:
 	_add_key_action("crouch", KEY_C)
 
 
-func _add_key_action(action_name: String, keycode: Key) -> void:
+func _add_key_action(action_name: String, keycode: int) -> void:
 	if not InputMap.has_action(action_name):
 		InputMap.add_action(action_name)
 	var key_event := InputEventKey.new()
@@ -469,6 +469,13 @@ func _try_interact() -> void:
 		pen_found = true
 		_set_status("Найдена волшебная ручка. Осталось найти тетрадь.")
 	area.queue_free()
+	if objective_label:
+		if notebook_found and pen_found:
+			objective_label.text = "Оба предмета найдены. Следующий этап — открыть тетрадь."
+		elif notebook_found:
+			objective_label.text = "Тетрадь: найдена  •  Ручка: ещё не найдена"
+		else:
+			objective_label.text = "Тетрадь: ещё не найдена  •  Ручка: найдена"
 	if notebook_found and pen_found:
 		_set_status("Оба предмета найдены. Теперь можно открыть BLACK INK.")
 
