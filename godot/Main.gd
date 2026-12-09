@@ -157,6 +157,7 @@ func _button(parent: Node, caption: String, action: Callable, disabled := false)
 func _show_title() -> void:
 	var page := _page("ИНТЕРАКТИВНАЯ МИСТИЧЕСКАЯ ИСТОРИЯ", "BLACK INK")
 	_label(page, "Некоторые истории не хотят оставаться на бумаге.", 17, MUTED)
+	_button(page, "ИССЛЕДОВАТЬ ШКОЛУ", Callable(self, "_start_exploration"))
 	var art := _card(page)
 	_label(art, "✦   АРХИВ ЗАБЫТЫХ ИМЁН   ✦", 13, GOLD)
 	_label(art, "Пять глав. Три персонажа. Твои решения меняют то, как закончится история.", 16, INK)
@@ -167,6 +168,10 @@ func _show_title() -> void:
 	_button(page, "ПРОДОЛЖИТЬ", Callable(self, "_show_chapters"), unlocked_chapter == 0 and completed_chapters.is_empty())
 	_button(page, "ВЫБРАТЬ ГЛАВУ", Callable(self, "_show_chapters"))
 	_label(page, "BLACK INK  •  GODOT EDITION", 11, MUTED)
+
+
+func _start_exploration() -> void:
+	get_tree().change_scene_to_file("res://Exploration.tscn")
 
 
 func _new_story() -> void:
