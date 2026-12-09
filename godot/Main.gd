@@ -69,30 +69,55 @@ func _clear_layer() -> void:
 func _page(eyebrow: String, heading: String) -> VBoxContainer:
 	_clear_layer()
 	_add_3d_view()
+
+	# Darken the 3D scene so text and controls remain readable.
+	var veil := ColorRect.new()
+	veil.color = Color(0.035, 0.027, 0.026, 0.78)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(veil)
+
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	layer.add_child(scroll)
+
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
+
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 28)
-	margin.add_theme_constant_override("margin_bottom", 28)
-	scroll.add_child(margin)
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	center.add_child(margin)
+
 	var page := VBoxContainer.new()
-	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 14)
+	page.custom_minimum_size = Vector2(940, 0)
+	page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page.add_theme_constant_override("separation", 16)
 	margin.add_child(page)
-	_label(page, eyebrow.to_upper(), 12, GOLD)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 16)
+	page.add_child(header)
+	var titles := VBoxContainer.new()
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.add_theme_constant_override("separation", 4)
+	header.add_child(titles)
+	_label(titles, eyebrow.to_upper(), 12, GOLD)
 	if not heading.is_empty():
-		_label(page, heading, 34, INK)
+		_label(titles, heading, 36, INK)
+	_button(header, "← МЕНЮ", Callable(self, "_show_title"))
+
 	var line := ColorRect.new()
-	line.color = RED
+	line.color = Color("#8f3438")
 	line.custom_minimum_size = Vector2(0, 2)
 	page.add_child(line)
 	return page
-
 
 func _label(parent: Node, value: String, font_size := 18, color := INK) -> Label:
 	var label := Label.new()
@@ -108,43 +133,43 @@ func _label(parent: Node, value: String, font_size := 18, color := INK) -> Label
 func _card(parent: Node) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL
-	style.border_color = Color("#493333")
+	style.bg_color = Color("#171313", 0.94)
+	style.border_color = Color("#62403a")
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(12)
-	style.content_margin_left = 16
-	style.content_margin_right = 16
-	style.content_margin_top = 16
-	style.content_margin_bottom = 16
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 20
+	style.content_margin_right = 20
+	style.content_margin_top = 18
+	style.content_margin_bottom = 18
 	panel.add_theme_stylebox_override("panel", style)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(panel)
 	var inner := VBoxContainer.new()
-	inner.add_theme_constant_override("separation", 10)
+	inner.add_theme_constant_override("separation", 9)
 	panel.add_child(inner)
 	return inner
-
 
 func _button(parent: Node, caption: String, action: Callable, disabled := false) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.disabled = disabled
-	button.custom_minimum_size = Vector2(0, 54)
+	button.custom_minimum_size = Vector2(0, 50)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_font_size_override("font_size", 14)
 	button.add_theme_color_override("font_color", INK)
-	button.add_theme_color_override("font_disabled_color", MUTED)
+	button.add_theme_color_override("font_disabled_color", Color("#756b63"))
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = PANEL_ALT
-	normal.border_color = Color("#65403b")
+	normal.bg_color = Color("#251a19", 0.96)
+	normal.border_color = Color("#75413d")
 	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(9)
+	normal.set_corner_radius_all(5)
 	normal.content_margin_left = 14
 	normal.content_margin_right = 14
 	var hover := normal.duplicate()
-	hover.bg_color = Color("#382323")
+	hover.bg_color = Color("#402321")
+	hover.border_color = Color("#bd7968")
 	var pressed := normal.duplicate()
-	pressed.bg_color = RED
+	pressed.bg_color = Color("#6f292d")
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", pressed)
@@ -152,7 +177,6 @@ func _button(parent: Node, caption: String, action: Callable, disabled := false)
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button
-
 
 func _show_title() -> void:
 	_clear_layer()
@@ -218,19 +242,42 @@ func _new_story() -> void:
 
 func _show_chapters() -> void:
 	var page := _page("АРХИВ ИСТОРИЙ", "Главы")
-	_label(page, "Открывай новые главы по мере прохождения. Твои решения сохраняются на устройстве.", 15, MUTED)
+	_label(page, "Пять историй. Каждая оставляет след в архиве.", 15, MUTED)
+
+	var progress_panel := _card(page)
+	var completed_count := completed_chapters.size()
+	_label(progress_panel, "ПРОГРЕСС АРХИВА     %d / %d ГЛАВ" % [completed_count, CHAPTERS.size()], 12, GOLD)
+	var progress := ProgressBar.new()
+	progress.custom_minimum_size = Vector2(0, 7)
+	progress.max_value = CHAPTERS.size()
+	progress.value = completed_count
+	progress.show_percentage = false
+	progress_panel.add_child(progress)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 14)
+	page.add_child(grid)
+
 	for i in range(CHAPTERS.size()):
 		var chapter: Dictionary = CHAPTERS[i]
 		var is_locked := i > unlocked_chapter
 		var is_done := completed_chapters.has(i)
-		var card := _card(page)
+		var card := _card(grid)
+		card.custom_minimum_size = Vector2(0, 176)
 		var status := "ЗАВЕРШЕНО" if is_done else ("ЗАКРЫТО" if is_locked else "ДОСТУПНО")
-		_label(card, "ГЛАВА %02d  •  %s" % [i + 1, status], 11, GOLD if not is_locked else MUTED)
-		_label(card, str(chapter["title"]), 20, INK if not is_locked else MUTED)
+		var status_color := GOLD if is_done else (MUTED if is_locked else Color("#d5a77d"))
+		_label(card, "ГЛАВА %02d   /   %s" % [i + 1, status], 11, status_color)
+		_label(card, str(chapter["title"]), 23, INK if not is_locked else MUTED)
 		_label(card, str(chapter["subtitle"]), 14, MUTED)
-		_button(card, "ОТКРЫТЬ ГЛАВУ" if not is_locked else "СНАЧАЛА ПРОЙДИ ПРЕДЫДУЩУЮ", Callable(self, "_start_chapter").bind(i), is_locked)
-	_button(page, "В ГЛАВНОЕ МЕНЮ", Callable(self, "_show_title"))
+		var spacer := Control.new()
+		spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		card.add_child(spacer)
+		_button(card, "ПРОСМОТРЕТЬ ГЛАВУ" if not is_locked else "СНАЧАЛА ПРОЙДИ ПРЕДЫДУЩУЮ", Callable(self, "_start_chapter").bind(i), is_locked)
 
+	_button(page, "ВЕРНУТЬСЯ В ГЛАВНОЕ МЕНЮ", Callable(self, "_show_title"))
 
 func _start_chapter(index: int) -> void:
 	current_chapter = clampi(index, 0, CHAPTERS.size() - 1)
