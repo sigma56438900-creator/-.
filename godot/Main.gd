@@ -178,64 +178,87 @@ func _button(parent: Node, caption: String, action: Callable, disabled := false)
 	parent.add_child(button)
 	return button
 
+func _menu_button(parent: Node, caption: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 62)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 17)
+	button.add_theme_color_override("font_color", Color("#f0e9e5"))
+	button.add_theme_color_override("font_hover_color", Color("#ffffff"))
+	button.add_theme_color_override("font_pressed_color", Color("#ffb8b8"))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.025, 0.008, 0.01, 0.84)
+	normal.border_color = Color("#a51f29")
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(3)
+	normal.content_margin_left = 16
+	normal.content_margin_right = 16
+	var hover := normal.duplicate()
+	hover.bg_color = Color(0.22, 0.015, 0.025, 0.94)
+	hover.border_color = Color("#ff303b")
+	var pressed := normal.duplicate()
+	pressed.bg_color = Color("#650d18")
+	pressed.border_color = Color("#ff5961")
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", hover)
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
 func _show_title() -> void:
 	_clear_layer()
-	# Approved BLACK INK menu artwork, displayed edge-to-edge in landscape.
+
 	var artwork := TextureRect.new()
-	artwork.texture = load("res://assets/main_menu.webp") if ResourceLoader.exists("res://assets/main_menu.webp") else null
+	artwork.texture = load("res://assets/main_menu.png")
 	artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	artwork.stretch_mode = TextureRect.STRETCH_SCALE
+	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(artwork)
 
-	if artwork.texture == null:
-		artwork.queue_free()
-		_add_3d_view()
-		var shade := ColorRect.new()
-		shade.color = Color(0.025, 0.02, 0.02, 0.72)
-		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.add_child(shade)
-		var menu := VBoxContainer.new()
-		menu.position = Vector2(70, 125)
-		menu.size = Vector2(390, 480)
-		menu.add_theme_constant_override("separation", 13)
-		layer.add_child(menu)
-		_label(menu, "BLACK INK", 38, INK)
-		_label(menu, "АРХИВ ИСТОРИЙ", 12, GOLD)
-		_label(menu, "Некоторые истории не хотят оставаться на бумаге.", 15, MUTED)
-		_button(menu, "НОВАЯ ИГРА", Callable(self, "_new_story"))
-		_button(menu, "ПРОДОЛЖИТЬ / ГЛАВЫ", Callable(self, "_show_chapters"))
-		_button(menu, "НАСТРОЙКИ", Callable(self, "_show_settings"))
-		_button(menu, "ВЫХОД", Callable(get_tree(), "quit"))
-		return
+	var veil := ColorRect.new()
+	veil.color = Color(0.008, 0.003, 0.004, 0.16)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(veil)
 
-	# Invisible hit areas preserve the exact visual artwork and make its buttons interactive.
-	_add_menu_hit_area(Rect2(72, 270, 340, 66), Callable(self, "_new_story"))
-	_add_menu_hit_area(Rect2(72, 360, 340, 66), Callable(self, "_show_chapters"))
-	_add_menu_hit_area(Rect2(72, 450, 340, 66), Callable(self, "_show_settings"))
-	_add_menu_hit_area(Rect2(72, 540, 340, 66), Callable(get_tree(), "quit"))
-	_add_menu_hit_area(Rect2(1175, 12, 88, 88), Callable(self, "_show_settings"))
+	var logo := VBoxContainer.new()
+	logo.position = Vector2(28, 112)
+	logo.size = Vector2(390, 118)
+	logo.add_theme_constant_override("separation", -8)
+	layer.add_child(logo)
+	_label(logo, "BLACK", 43, Color("#eee8e4"))
+	_label(logo, "INK", 48, Color("#d51e2b"))
+	_label(logo, "ИСТОРИЯ НАЧИНАЕТСЯ С ИМЕНИ", 11, Color("#d7b6ad"))
 
+	var menu := VBoxContainer.new()
+	menu.position = Vector2(28, 292)
+	menu.size = Vector2(350, 342)
+	menu.add_theme_constant_override("separation", 12)
+	layer.add_child(menu)
+	_menu_button(menu, "НОВАЯ ИГРА", Callable(self, "_new_story"))
+	_menu_button(menu, "ПРОДОЛЖИТЬ", Callable(self, "_show_chapters"))
+	_menu_button(menu, "НАСТРОЙКИ", Callable(self, "_show_settings"))
+	_menu_button(menu, "ВЫХОД", Callable(get_tree(), "quit"))
 
-func _add_menu_hit_area(rect: Rect2, action: Callable) -> void:
-	var hit := Button.new()
-	hit.position = rect.position
-	hit.size = rect.size
-	hit.focus_mode = Control.FOCUS_NONE
-	hit.text = ""
-	hit.flat = true
-	var transparent := StyleBoxFlat.new()
-	transparent.bg_color = Color(0, 0, 0, 0)
-	transparent.border_color = Color(0, 0, 0, 0)
-	transparent.set_border_width_all(0)
-	hit.add_theme_stylebox_override("normal", transparent)
-	hit.add_theme_stylebox_override("hover", transparent)
-	hit.add_theme_stylebox_override("pressed", transparent)
-	hit.add_theme_stylebox_override("focus", transparent)
-	hit.pressed.connect(action)
-	layer.add_child(hit)
+	var settings := _menu_button(layer, "⚙", Callable(self, "_show_settings"))
+	settings.position = Vector2(622, 28)
+	settings.size = Vector2(68, 68)
+	settings.custom_minimum_size = Vector2(68, 68)
+	settings.add_theme_font_size_override("font_size", 30)
+
+	var version := Label.new()
+	version.text = "BLACK INK\nV1.0"
+	version.position = Vector2(28, 1150)
+	version.size = Vector2(150, 70)
+	version.add_theme_font_size_override("font_size", 16)
+	version.add_theme_color_override("font_color", Color("#ef2935"))
+	version.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(version)
 
 
 func _show_settings() -> void:
