@@ -64,8 +64,10 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version
+          # Make Ubuntu's NumPy package visible to Blender's bundled Python.
+          export PYTHONPATH="/usr/lib/python3/dist-packages${PYTHONPATH:+:$PYTHONPATH}"
           blender --background --factory-startup --python tools/blender/generate_assets.py
           test -s godot/generated/school_desk.glb
           test -s godot/generated/school_chair.glb
