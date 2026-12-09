@@ -302,27 +302,77 @@ func _complete_chapter() -> void:
 
 
 func _show_notebook() -> void:
-	var page := _page("ЛИЧНЫЕ ЗАПИСИ", "Тетрадь")
-	_label(page, "Впиши имя вымышленного персонажа. Запись станет частью твоего архива и сохранится на устройстве.", 16, MUTED)
-	var card := _card(page)
-	_label(card, "НОВАЯ ЗАПИСЬ", 11, GOLD)
+	_clear_layer()
+	var first_person := Control.new()
+	first_person.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	first_person.set_script(load("res://FirstPersonView.gd"))
+	layer.add_child(first_person)
+
+	var heading := Label.new()
+	heading.text = "BLACK INK  •  ЛИЧНАЯ ТЕТРАДЬ"
+	heading.position = Vector2(24, 28)
+	heading.size = Vector2(672, 34)
+	heading.add_theme_font_size_override("font_size", 15)
+	heading.add_theme_color_override("font_color", GOLD)
+	layer.add_child(heading)
+
+	var instruction := Label.new()
+	instruction.text = "ВПИШИ ИМЯ ВЫМЫШЛЕННОГО ПЕРСОНАЖА"
+	instruction.position = Vector2(112, 565)
+	instruction.size = Vector2(496, 42)
+	instruction.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	instruction.add_theme_font_size_override("font_size", 14)
+	instruction.add_theme_color_override("font_color", Color("#5b4032"))
+	instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layer.add_child(instruction)
+
 	var name_input := LineEdit.new()
-	name_input.placeholder_text = "Имя вымышленного героя"
+	name_input.placeholder_text = "Имя героя..."
 	name_input.text = written_name
 	name_input.max_length = 24
 	name_input.clear_button_enabled = true
-	name_input.custom_minimum_size = Vector2(0, 52)
-	name_input.add_theme_font_size_override("font_size", 17)
-	name_input.add_theme_color_override("font_color", INK)
-	name_input.add_theme_color_override("font_placeholder_color", MUTED)
-	card.add_child(name_input)
-	_button(card, "ЗАПИСАТЬ ЧЕРНИЛАМИ", Callable(self, "_record_name").bind(name_input))
+	name_input.position = Vector2(135, 625)
+	name_input.size = Vector2(450, 58)
+	name_input.add_theme_font_size_override("font_size", 20)
+	name_input.add_theme_color_override("font_color", Color("#30211b"))
+	name_input.add_theme_color_override("font_placeholder_color", Color("#927b63"))
+	var paper_style := StyleBoxFlat.new()
+	paper_style.bg_color = Color("#e8d9ba", 0.94)
+	paper_style.border_color = Color("#9b8060")
+	paper_style.set_border_width_all(1)
+	paper_style.set_corner_radius_all(3)
+	paper_style.content_margin_left = 12
+	paper_style.content_margin_right = 12
+	name_input.add_theme_stylebox_override("normal", paper_style)
+	name_input.add_theme_stylebox_override("focus", paper_style)
+	layer.add_child(name_input)
+
 	if not notebook_message.is_empty():
-		_label(card, notebook_message, 15, GOLD)
-	if not written_name.is_empty():
-		_label(card, "ПОСЛЕДНЯЯ ЗАПИСЬ", 11, GOLD)
-		_label(card, written_name, 20, INK)
-	_button(page, "ВЕРНУТЬСЯ К ИСТОРИИ", Callable(self, "_show_story"))
+		var note := Label.new()
+		note.text = notebook_message
+		note.position = Vector2(105, 710)
+		note.size = Vector2(510, 100)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.add_theme_font_size_override("font_size", 14)
+		note.add_theme_color_override("font_color", Color("#573b30"))
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		layer.add_child(note)
+	elif not written_name.is_empty():
+		var note := Label.new()
+		note.text = "ПОСЛЕДНЯЯ ЗАПИСЬ: " + written_name
+		note.position = Vector2(110, 710)
+		note.size = Vector2(500, 48)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.add_theme_font_size_override("font_size", 15)
+		note.add_theme_color_override("font_color", Color("#573b30"))
+		layer.add_child(note)
+
+	var save_button := _button(layer, "НАПИСАТЬ ЧЕРНИЛАМИ", Callable(self, "_record_name").bind(name_input))
+	save_button.position = Vector2(90, 930)
+	save_button.size = Vector2(540, 58)
+	var back_button := _button(layer, "ВЕРНУТЬСЯ К ИСТОРИИ", Callable(self, "_show_story"))
+	back_button.position = Vector2(90, 1000)
+	back_button.size = Vector2(540, 58)
 
 
 func _record_name(input: LineEdit) -> void:
