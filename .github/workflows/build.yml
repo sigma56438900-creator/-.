@@ -1,4 +1,4 @@
-name: Build BLACK INK APK
+name: Build BLACK INK APK (Godot 4)
 
 on:
   workflow_dispatch:
@@ -6,36 +6,38 @@ on:
     branches: [ main ]
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  build-android:
+    name: Export Android APK with Godot 4
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.3
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Prepare artwork
+      - name: Prepare BLACK INK artwork
         run: |
-          mkdir -p app/src/main/assets app/src/main/res/drawable-nodpi
-          cp icon.png app/src/main/assets/loading_screen.png
-          cp Icon.png app/src/main/res/drawable-nodpi/app_icon.png
+          mkdir -p godot/assets build
+          cp Icon.png godot/assets/Icon.png
+          cp icon.png godot/assets/loading_screen.png
 
-      - name: Build debug APK
-        run: gradle assembleDebug
+      - name: Import Godot project resources
+        run: |
+          godot --headless --editor --path godot --quit
 
-      - name: Upload APK
+      - name: Validate game project
+        run: |
+          godot --headless --path godot --quit-after 3
+
+      - name: Export Android APK
+        run: |
+          godot --headless --path godot --verbose --export-debug "Android" "$PWD/build/BLACK-INK.apk"
+          test -s build/BLACK-INK.apk
+
+      - name: Upload BLACK INK APK
         uses: actions/upload-artifact@v4
         with:
-          name: BLACK-INK-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: BLACK-INK-GODOT-APK
+          path: build/BLACK-INK.apk
           if-no-files-found: error
           retention-days: 14

@@ -1,0 +1,325 @@
+extends Control
+
+const SAVE_PATH := "user://black_ink_save.cfg"
+const BG := Color("#100d0d")
+const PANEL := Color("#1b1515")
+const PANEL_ALT := Color("#241b1b")
+const INK := Color("#e8dfd0")
+const MUTED := Color("#a99b8c")
+const RED := Color("#8f3438")
+const GOLD := Color("#c4a477")
+
+const CHAPTERS := [
+	{"title":"Первая страница","subtitle":"Библиотека после закрытия","summary":"Ты находишь тетрадь, которая помнит истории лучше людей.","beats":[
+		{"speaker":"Мара Восс","role":"Помощница архивариуса","location":"СТАРАЯ БИБЛИОТЕКА","text":"Ты всё-таки пришёл. Я нашла эту тетрадь за шкафом, которого нет на плане здания. На обложке только два слова: BLACK INK. Страницы пустые, но иногда на них проступают буквы.","choices":[{"text":"Спросить, кто оставил тетрадь","trust":1,"clues":0,"result":"Мара решает тебе довериться."},{"text":"Осмотреть обложку внимательнее","trust":0,"clues":1,"result":"Под кожаной обложкой обнаруживается тонкий серебряный знак."}]},
+		{"speaker":"Мара Восс","role":"Помощница архивариуса","location":"ЧИТАЛЬНЫЙ ЗАЛ","text":"На первой странице появилась фраза: «История начинается с имени». Я проверила старые каталоги. Такой книги нет ни в одном списке. Но почерк на странице похож на почерк моего дедушки.","choices":[{"text":"Попросить Мару показать каталог","trust":1,"clues":1,"result":"В каталоге находится запись о закрытом архиве."},{"text":"Записать имя вымышленного героя","trust":0,"clues":1,"result":"Тонкая чернильная линия складывается в новый знак."}]},
+		{"speaker":"Неизвестный голос","role":"Из страниц тетради","location":"КОМНАТА С ЧАСАМИ","text":"«Не бойся пустых страниц. Бойся того, что уже написано». Часы на стене останавливаются. Мара смотрит на тебя: кажется, она тоже услышала голос.","choices":[{"text":"Пообещать Маре разобраться вместе","trust":1,"clues":0,"result":"Мара становится твоим союзником."},{"text":"Спрятать тетрадь и изучить её одному","trust":0,"clues":1,"result":"На внутренней стороне обложки проявляется карта."}]}
+	]},
+	{"title":"Чернила помнят","subtitle":"Коридор закрытого архива","summary":"Ночной смотритель знает больше, чем говорит.","beats":[
+		{"speaker":"Элиас Рид","role":"Ночной смотритель","location":"АРХИВНЫЙ КОРИДОР","text":"Стой. После полуночи сюда не заходят. Хотя... если у тебя та самая тетрадь, правила уже ничего не значат. Я видел её однажды, много лет назад.","choices":[{"text":"Рассказать Элиасу о голосе","trust":1,"clues":0,"result":"Элиас узнаёт описание голоса."},{"text":"Спросить о закрытом архиве","trust":0,"clues":1,"result":"Элиас указывает на дверь без таблички."}]},
+		{"speaker":"Элиас Рид","role":"Ночной смотритель","location":"ДВЕРЬ № 09","text":"За этой дверью хранятся записи о людях, которых никто не помнит. Не исчезнувших — забытых. Разница важна. Если найдёшь там фамилию Восс, не открывай папку без Мары.","choices":[{"text":"Спросить, почему он защищает Мару","trust":1,"clues":0,"result":"Элиас рассказывает о старом обещании."},{"text":"Осмотреть замок двери","trust":0,"clues":1,"result":"На замке выгравированы те же знаки, что на обложке."}]},
+		{"speaker":"Элиас Рид","role":"Ночной смотритель","location":"ПОСТ ОХРАНЫ","text":"Я помогу открыть архив. Но сначала ответь: ты хочешь узнать правду или вернуть то, что было потеряно? Иногда это разные дороги.","choices":[{"text":"Узнать правду, какой бы она ни была","trust":1,"clues":1,"result":"Элиас отдаёт тебе старый ключ от архива."},{"text":"Сначала найти записи семьи Восс","trust":1,"clues":0,"result":"Элиас соглашается сопровождать тебя."}]}
+	]},
+	{"title":"Пустой портрет","subtitle":"Зал забытых имён","summary":"В архиве находится портрет, на котором не хватает одного лица.","beats":[
+		{"speaker":"Мара Восс","role":"Помощница архивариуса","location":"ЗАЛ ПОРТРЕТОВ","text":"Вот он. Портрет моего дедушки. Но рядом всегда висел ещё один — семейный. На его месте остался только светлый прямоугольник. Почему я не могу вспомнить, кто там был?","choices":[{"text":"Показать Маре найденную карту","trust":1,"clues":1,"result":"Карта указывает на нижний этаж."},{"text":"Изучить раму портрета","trust":0,"clues":1,"result":"На раме вырезана дата основания библиотеки."}]},
+		{"speaker":"Мара Восс","role":"Помощница архивариуса","location":"НИЖНИЙ ЭТАЖ","text":"Здесь пахнет дождём, хотя окон нет. На полке лежит альбом. Все фотографии целы, но подписи под ними стёрты. Только одна страница осталась нетронутой.","choices":[{"text":"Прочитать сохранившуюся подпись","trust":1,"clues":1,"result":"Подпись совпадает с именем из твоей тетради."},{"text":"Сверить альбом с архивным каталогом","trust":0,"clues":1,"result":"Находится дата, совпадающая с остановившимися часами."}]},
+		{"speaker":"Голос из альбома","role":"Старая запись","location":"КОМНАТА ВОСПОМИНАНИЙ","text":"«Если ты читаешь это, значит, кто-то снова открыл книгу. Не ищи виноватого среди живых. Ищи того, кто решил, что истории можно хранить взаперти». Мара впервые произносит имя своего дедушки.","choices":[{"text":"Поддержать Мару и продолжить поиски","trust":1,"clues":0,"result":"Мара вспоминает ещё одну деталь о дедушке."},{"text":"Сохранить страницу в архиве","trust":0,"clues":1,"result":"На снимке страницы появляется дополнительная строка."}]}
+	]},
+	{"title":"Условия Хранителя","subtitle":"Комната без дверей","summary":"Хранитель тетради наконец появляется и предлагает сделку.","beats":[
+		{"speaker":"Хранитель","role":"Голос тетради","location":"КОМНАТА БЕЗ ДВЕРЕЙ","text":"Ты собрал достаточно страниц, чтобы услышать меня. Я не создавал эту тетрадь. Я лишь следил, чтобы её истории не были забыты. Но однажды кто-то решил переписать прошлое.","choices":[{"text":"Спросить, кто переписал прошлое","trust":0,"clues":1,"result":"Хранитель называет имя основателя библиотеки."},{"text":"Спросить, как вернуть воспоминания","trust":1,"clues":0,"result":"Хранитель объясняет цену каждого решения."}]},
+		{"speaker":"Хранитель","role":"Голос тетради","location":"СТОЛ С ЧЕРНИЛАМИ","text":"Каждая запись меняет порядок страниц, но не саму историю. Тебе придётся выбрать, какие воспоминания сохранить. Нельзя оставить всё в прежнем виде.","choices":[{"text":"Сохранить воспоминания всех героев","trust":1,"clues":0,"result":"На столе загорается мягкий свет."},{"text":"Найти первоначальную запись","trust":0,"clues":1,"result":"Под слоем чернил проступает первая страница."}]},
+		{"speaker":"Элиас Рид","role":"Ночной смотритель","location":"КОМНАТА БЕЗ ДВЕРЕЙ","text":"Я знаю этот почерк. Это запись моего учителя. Он не хотел никому вреда — он пытался удержать одну историю, которую боялся потерять. Но книга стала больше его самого.","choices":[{"text":"Предложить исправить запись вместе","trust":1,"clues":1,"result":"Элиас и Мара готовы помочь в последней главе."},{"text":"Попросить Хранителя показать оригинал","trust":0,"clues":1,"result":"Оригинал оказывается на последней странице."}]}
+	]},
+	{"title":"Последняя страница","subtitle":"Выбор автора","summary":"Теперь ты знаешь, почему тетрадь ждала именно тебя.","beats":[
+		{"speaker":"Мара Восс","role":"Твой союзник","location":"БОЛЬШОЙ ЧИТАЛЬНЫЙ ЗАЛ","text":"Вот последняя страница. Здесь можно закончить историю или дать ей новое начало. Я больше не хочу, чтобы кто-то решал за других, что им помнить.","choices":[{"text":"Дать каждому герою сохранить свою память","trust":1,"clues":0,"result":"Мара кладёт ладонь на раскрытую страницу."},{"text":"Вернуть книге её первоначальную историю","trust":0,"clues":1,"result":"На странице появляется забытая подпись основателя."}]},
+		{"speaker":"Хранитель","role":"Голос тетради","location":"ПОСЛЕДНЯЯ СТРАНИЦА","text":"Остался один выбор. Тетрадь может стать обычной книгой воспоминаний. Или остаться тайной, которую будут искать следующие поколения. Решать тебе.","choices":[{"text":"Закрыть тетрадь и освободить истории","trust":1,"clues":0,"result":"Ты закрыл тетрадь. Истории вернулись своим героям. Это тихий, светлый финал."},{"text":"Оставить тетрадь в библиотеке как загадку","trust":0,"clues":1,"result":"Ты оставил тетрадь в библиотеке. Теперь она хранит истории, но больше никого не удерживает. Это открытый финал."}]}
+	]}
+]
+
+var unlocked_chapter := 0
+var completed_chapters: Array = []
+var trust := 0
+var clues := 0
+var written_name := ""
+var current_chapter := 0
+var beat_index := 0
+var last_result := ""
+var notebook_message := ""
+var layer: Control
+
+
+func _ready() -> void:
+	_load_save()
+	var background := ColorRect.new()
+	background.color = BG
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	layer = Control.new()
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(layer)
+	_show_title()
+
+
+func _clear_layer() -> void:
+	for child in layer.get_children():
+		child.queue_free()
+
+
+func _page(eyebrow: String, heading: String) -> VBoxContainer:
+	_clear_layer()
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layer.add_child(scroll)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	scroll.add_child(margin)
+	var page := VBoxContainer.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 14)
+	margin.add_child(page)
+	_label(page, eyebrow.to_upper(), 12, GOLD)
+	if not heading.is_empty():
+		_label(page, heading, 34, INK)
+	var line := ColorRect.new()
+	line.color = RED
+	line.custom_minimum_size = Vector2(0, 2)
+	page.add_child(line)
+	return page
+
+
+func _label(parent: Node, value: String, font_size := 18, color := INK) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(label)
+	return label
+
+
+func _card(parent: Node) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL
+	style.border_color = Color("#493333")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(12)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 16
+	style.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", style)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(panel)
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 10)
+	panel.add_child(inner)
+	return inner
+
+
+func _button(parent: Node, caption: String, action: Callable, disabled := false) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.disabled = disabled
+	button.custom_minimum_size = Vector2(0, 54)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_color_override("font_color", INK)
+	button.add_theme_color_override("font_disabled_color", MUTED)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = PANEL_ALT
+	normal.border_color = Color("#65403b")
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(9)
+	normal.content_margin_left = 14
+	normal.content_margin_right = 14
+	var hover := normal.duplicate()
+	hover.bg_color = Color("#382323")
+	var pressed := normal.duplicate()
+	pressed.bg_color = RED
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("disabled", normal)
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _show_title() -> void:
+	var page := _page("ИНТЕРАКТИВНАЯ МИСТИЧЕСКАЯ ИСТОРИЯ", "BLACK INK")
+	_label(page, "Некоторые истории не хотят оставаться на бумаге.", 17, MUTED)
+	var art := _card(page)
+	_label(art, "✦   АРХИВ ЗАБЫТЫХ ИМЁН   ✦", 13, GOLD)
+	_label(art, "Пять глав. Три персонажа. Твои решения меняют то, как закончится история.", 16, INK)
+	var spacer := Control.new()
+	spacer.custom_minimum_size.y = 12
+	page.add_child(spacer)
+	_button(page, "НОВАЯ ИСТОРИЯ", Callable(self, "_new_story"))
+	_button(page, "ПРОДОЛЖИТЬ", Callable(self, "_show_chapters"), unlocked_chapter == 0 and completed_chapters.is_empty())
+	_button(page, "ВЫБРАТЬ ГЛАВУ", Callable(self, "_show_chapters"))
+	_label(page, "BLACK INK  •  GODOT EDITION", 11, MUTED)
+
+
+func _new_story() -> void:
+	unlocked_chapter = 0
+	completed_chapters.clear()
+	trust = 0
+	clues = 0
+	written_name = ""
+	current_chapter = 0
+	beat_index = 0
+	last_result = ""
+	notebook_message = ""
+	_save()
+	_start_chapter(0)
+
+
+func _show_chapters() -> void:
+	var page := _page("АРХИВ ИСТОРИЙ", "Главы")
+	_label(page, "Открывай новые главы по мере прохождения. Твои решения сохраняются на устройстве.", 15, MUTED)
+	for i in range(CHAPTERS.size()):
+		var chapter: Dictionary = CHAPTERS[i]
+		var is_locked := i > unlocked_chapter
+		var is_done := completed_chapters.has(i)
+		var card := _card(page)
+		var status := "ЗАВЕРШЕНО" if is_done else ("ЗАКРЫТО" if is_locked else "ДОСТУПНО")
+		_label(card, "ГЛАВА %02d  •  %s" % [i + 1, status], 11, GOLD if not is_locked else MUTED)
+		_label(card, str(chapter["title"]), 20, INK if not is_locked else MUTED)
+		_label(card, str(chapter["subtitle"]), 14, MUTED)
+		_button(card, "ОТКРЫТЬ ГЛАВУ" if not is_locked else "СНАЧАЛА ПРОЙДИ ПРЕДЫДУЩУЮ", Callable(self, "_start_chapter").bind(i), is_locked)
+	_button(page, "В ГЛАВНОЕ МЕНЮ", Callable(self, "_show_title"))
+
+
+func _start_chapter(index: int) -> void:
+	current_chapter = clampi(index, 0, CHAPTERS.size() - 1)
+	beat_index = 0
+	last_result = ""
+	notebook_message = ""
+	_show_story()
+
+
+func _show_story() -> void:
+	var chapter: Dictionary = CHAPTERS[current_chapter]
+	var beats: Array = chapter["beats"]
+	var beat: Dictionary = beats[beat_index]
+	var page := _page("ГЛАВА %02d  •  СЦЕНА %02d ИЗ %02d" % [current_chapter + 1, beat_index + 1, beats.size()], str(chapter["title"]))
+	_label(page, str(chapter["subtitle"]), 14, MUTED)
+	var scene_card := _card(page)
+	_label(scene_card, str(beat["location"]), 11, GOLD)
+	_label(scene_card, str(beat["speaker"]), 22, INK)
+	_label(scene_card, str(beat["role"]), 13, MUTED)
+	_label(scene_card, str(beat["text"]), 17, INK)
+	if not last_result.is_empty():
+		var result_card := _card(page)
+		_label(result_card, "ПОСЛЕДСТВИЕ ВЫБОРА", 11, GOLD)
+		_label(result_card, last_result, 15, MUTED)
+		last_result = ""
+	_label(page, "КАК ПОСТУПИШЬ?", 11, GOLD)
+	var choices: Array = beat.get("choices", [])
+	for choice in choices:
+		_button(page, str(choice["text"]), Callable(self, "_choose").bind(choice))
+	_button(page, "ОТКРЫТЬ ТЕТРАДЬ", Callable(self, "_show_notebook"))
+	_button(page, "К СПИСКУ ГЛАВ", Callable(self, "_show_chapters"))
+
+
+func _choose(choice: Dictionary) -> void:
+	trust += int(choice.get("trust", 0))
+	clues += int(choice.get("clues", 0))
+	last_result = str(choice.get("result", "Твой выбор изменил ход истории."))
+	beat_index += 1
+	var beats: Array = CHAPTERS[current_chapter]["beats"]
+	if beat_index >= beats.size():
+		_complete_chapter()
+	else:
+		_show_story()
+	_save()
+
+
+func _complete_chapter() -> void:
+	if not completed_chapters.has(current_chapter):
+		completed_chapters.append(current_chapter)
+	unlocked_chapter = mini(maxi(unlocked_chapter, current_chapter + 1), CHAPTERS.size() - 1)
+	_save()
+	var final_chapter := current_chapter == CHAPTERS.size() - 1
+	var page := _page("ГЛАВА ЗАВЕРШЕНА", "Последняя страница" if final_chapter else "История продолжается")
+	var chapter: Dictionary = CHAPTERS[current_chapter]
+	_label(page, str(chapter["summary"]), 17, MUTED)
+	var card := _card(page)
+	_label(card, "ТВОЙ АРХИВ", 11, GOLD)
+	_label(card, "Найдено подсказок: %d" % clues, 15, INK)
+	_label(card, "Доверие союзников: %d" % trust, 15, INK)
+	if final_chapter:
+		_label(page, last_result, 18, INK)
+		_label(page, "Ты завершил BLACK INK. Но в архиве всегда найдётся ещё одна история.", 14, MUTED)
+		_button(page, "ПЕРЕИГРАТЬ СНАЧАЛА", Callable(self, "_new_story"))
+	else:
+		_label(page, "Следующая глава уже открыта.", 15, GOLD)
+		_button(page, "СЛЕДУЮЩАЯ ГЛАВА", Callable(self, "_start_chapter").bind(current_chapter + 1))
+	_button(page, "К СПИСКУ ГЛАВ", Callable(self, "_show_chapters"))
+	_button(page, "ГЛАВНОЕ МЕНЮ", Callable(self, "_show_title"))
+
+
+func _show_notebook() -> void:
+	var page := _page("ЛИЧНЫЕ ЗАПИСИ", "Тетрадь")
+	_label(page, "Впиши имя вымышленного персонажа. Запись станет частью твоего архива и сохранится на устройстве.", 16, MUTED)
+	var card := _card(page)
+	_label(card, "НОВАЯ ЗАПИСЬ", 11, GOLD)
+	var name_input := LineEdit.new()
+	name_input.placeholder_text = "Имя вымышленного героя"
+	name_input.text = written_name
+	name_input.max_length = 24
+	name_input.clear_button_enabled = true
+	name_input.custom_minimum_size = Vector2(0, 52)
+	name_input.add_theme_font_size_override("font_size", 17)
+	name_input.add_theme_color_override("font_color", INK)
+	name_input.add_theme_color_override("font_placeholder_color", MUTED)
+	card.add_child(name_input)
+	_button(card, "ЗАПИСАТЬ ЧЕРНИЛАМИ", Callable(self, "_record_name").bind(name_input))
+	if not notebook_message.is_empty():
+		_label(card, notebook_message, 15, GOLD)
+	if not written_name.is_empty():
+		_label(card, "ПОСЛЕДНЯЯ ЗАПИСЬ", 11, GOLD)
+		_label(card, written_name, 20, INK)
+	_button(page, "ВЕРНУТЬСЯ К ИСТОРИИ", Callable(self, "_show_story"))
+
+
+func _record_name(input: LineEdit) -> void:
+	var clean_name := input.text.strip_edges()
+	if clean_name.is_empty():
+		notebook_message = "Сначала впиши имя вымышленного персонажа."
+	elif clean_name.length() < 2:
+		notebook_message = "Имя должно содержать хотя бы две буквы."
+	else:
+		written_name = clean_name.substr(0, 24)
+		notebook_message = "Чернила впитали запись «%s». На полях появилась новая заметка: «У каждой истории есть голос»." % written_name
+		_save()
+	_show_notebook()
+
+
+func _load_save() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	unlocked_chapter = int(config.get_value("progress", "unlocked_chapter", 0))
+	completed_chapters = config.get_value("progress", "completed_chapters", [])
+	trust = int(config.get_value("progress", "trust", 0))
+	clues = int(config.get_value("progress", "clues", 0))
+	written_name = str(config.get_value("notebook", "written_name", ""))
+
+
+func _save() -> void:
+	var config := ConfigFile.new()
+	config.set_value("progress", "unlocked_chapter", unlocked_chapter)
+	config.set_value("progress", "completed_chapters", completed_chapters)
+	config.set_value("progress", "trust", trust)
+	config.set_value("progress", "clues", clues)
+	config.set_value("notebook", "written_name", written_name)
+	config.save(SAVE_PATH)
