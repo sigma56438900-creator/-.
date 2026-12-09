@@ -182,12 +182,34 @@ func _show_title() -> void:
 	_clear_layer()
 	# Approved BLACK INK menu artwork, displayed edge-to-edge in landscape.
 	var artwork := TextureRect.new()
-	artwork.texture = load("res://assets/main_menu.webp")
+	artwork.texture = load("res://assets/main_menu.webp") if ResourceLoader.exists("res://assets/main_menu.webp") else null
 	artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	artwork.stretch_mode = TextureRect.STRETCH_SCALE
 	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(artwork)
+
+	if artwork.texture == null:
+		artwork.queue_free()
+		_add_3d_view()
+		var shade := ColorRect.new()
+		shade.color = Color(0.025, 0.02, 0.02, 0.72)
+		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(shade)
+		var menu := VBoxContainer.new()
+		menu.position = Vector2(70, 125)
+		menu.size = Vector2(390, 480)
+		menu.add_theme_constant_override("separation", 13)
+		layer.add_child(menu)
+		_label(menu, "BLACK INK", 38, INK)
+		_label(menu, "АРХИВ ИСТОРИЙ", 12, GOLD)
+		_label(menu, "Некоторые истории не хотят оставаться на бумаге.", 15, MUTED)
+		_button(menu, "НОВАЯ ИСТОРИЯ", Callable(self, "_new_story"))
+		_button(menu, "ПРОДОЛЖИТЬ / ГЛАВЫ", Callable(self, "_show_chapters"))
+		_button(menu, "НАСТРОЙКИ", Callable(self, "_show_settings"))
+		_button(menu, "ВЫХОД", Callable(get_tree(), "quit"))
+		return
 
 	# Invisible hit areas preserve the exact visual artwork and make its buttons interactive.
 	_add_menu_hit_area(Rect2(72, 270, 340, 66), Callable(self, "_new_story"))
