@@ -59,6 +59,19 @@ jobs:
           mkdir -p "$HOME/.android"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
+
+      - name: Install Blender and generate 3D game assets
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+          blender --background --factory-startup --python tools/blender/generate_assets.py
+          test -s godot/generated/school_desk.glb
+          test -s godot/generated/school_chair.glb
+          test -s godot/generated/archive_cabinet.glb
+          test -s godot/generated/mystery_notebook.glb
+
       - name: Configure Godot Android export paths
         shell: bash
         run: |
