@@ -13,13 +13,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Restore approved BLACK INK main menu artwork
-        run: |
-          set -euo pipefail
-          mkdir -p godot/assets
-          base64 -d godot/assets/main_menu.webp.base64 > godot/assets/main_menu.webp
-          test -s godot/assets/main_menu.webp
-
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
