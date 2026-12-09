@@ -205,7 +205,7 @@ func _show_title() -> void:
 		_label(menu, "BLACK INK", 38, INK)
 		_label(menu, "АРХИВ ИСТОРИЙ", 12, GOLD)
 		_label(menu, "Некоторые истории не хотят оставаться на бумаге.", 15, MUTED)
-		_button(menu, "НОВАЯ ИСТОРИЯ", Callable(self, "_new_story"))
+		_button(menu, "НОВАЯ ИГРА", Callable(self, "_new_story"))
 		_button(menu, "ПРОДОЛЖИТЬ / ГЛАВЫ", Callable(self, "_show_chapters"))
 		_button(menu, "НАСТРОЙКИ", Callable(self, "_show_settings"))
 		_button(menu, "ВЫХОД", Callable(get_tree(), "quit"))
@@ -259,7 +259,7 @@ func _new_story() -> void:
 	last_result = ""
 	notebook_message = ""
 	_save()
-	_start_chapter(0)
+	_start_exploration()
 
 
 func _show_chapters() -> void:
