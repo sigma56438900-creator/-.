@@ -612,17 +612,6 @@ func _make_joystick(parent: Control) -> void:
 	joystick_knob.add_theme_stylebox_override("panel", knob_style)
 	joystick_base.add_child(joystick_knob)
 
-	var button := Button.new()
-	button.text = caption
-	button.position = at
-	button.size = Vector2(64, 64)
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 24)
-	button.add_theme_color_override("font_color", Color("#eadbc7"))
-	button.modulate = Color(1.0, 1.0, 1.0, 0.82)
-	button.button_down.connect(func(): Input.action_press(action_name))
-	button.button_up.connect(func(): Input.action_release(action_name))
-	parent.add_child(button)
 
 
 func _make_action_button(parent: Control, caption: String, at: Vector2, dimensions: Vector2, action: Callable) -> void:
