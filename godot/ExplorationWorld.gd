@@ -319,7 +319,12 @@ func _solid_box(node_name: String, size: Vector3, pos: Vector3, color: Color) ->
 	var box_mesh := BoxMesh.new()
 	box_mesh.size = size
 	mesh.mesh = box_mesh
-	mesh.material_override = _material(color)
+	var texture_path := ""
+	if node_name.contains("Floor"):
+		texture_path = "res://generated/worn_school_floor.png"
+	elif node_name.contains("Wall") or node_name.contains("Partition") or node_name.contains("End") or node_name.contains("Ceiling"):
+		texture_path = "res://generated/aged_plaster.png"
+	mesh.material_override = _material(color, texture_path)
 	body.add_child(mesh)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -340,10 +345,13 @@ func _box(node_name: String, size: Vector3, pos: Vector3, color: Color) -> MeshI
 	return mesh
 
 
-func _material(color: Color) -> StandardMaterial3D:
+func _material(color: Color, texture_path: String = "") -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.86
+	if not texture_path.is_empty() and ResourceLoader.exists(texture_path):
+		material.albedo_texture = load(texture_path) as Texture2D
+		material.uv1_scale = Vector3(4.0, 4.0, 1.0)
 	return material
 
 
