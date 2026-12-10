@@ -463,7 +463,12 @@ func _spawn_npcs() -> void:
 			"node": npc,
 			"points": points,
 			"target": (index + 2) % points.size(),
-			"speed": 0.65 + float(index % 4) * 0.12
+			"speed": 0.65 + float(index % 4) * 0.12,
+			"state": "patrol",
+			"suspicion": 0.0,
+			"last_known": npc.global_position,
+			"search_timer": 0.0,
+			"catch_timer": 0.0
 		})
 
 
@@ -471,47 +476,132 @@ func _update_npcs(delta: float) -> void:
 	for data in npc_data:
 		var npc: Node3D = data["node"]
 		var points: Array = data["points"]
-		var target_index: int = int(data["target"])
-		var target: Vector3 = points[target_index]
-		var destination := Vector3(target.x, npc.position.y, target.z)
-		var direction := destination - npc.position
+		var state: String = str(data["state"])
+		var destination := npc.global_position
+		var move_speed := float(data["speed"])
+
+		match state:
+			"patrol":
+				var target_index: int = int(data["target"])
+				var patrol_target: Vector3 = points[target_index]
+				destination = Vector3(patrol_target.x, npc.position.y, patrol_target.z)
+				if npc.global_position.distance_to(destination) < 0.18:
+					data["target"] = (target_index + 1) % points.size()
+					continue
+			"chase":
+				destination = Vector3(player.global_position.x, npc.position.y, player.global_position.z)
+				move_speed = 2.25
+				data["last_known"] = player.global_position
+				if npc.global_position.distance_to(player.global_position) < 1.35:
+					data["catch_timer"] = float(data["catch_timer"]) + delta
+				else:
+					data["catch_timer"] = 0.0
+				if float(data["catch_timer"]) >= 1.8:
+					player.global_position = player_spawn
+					player.velocity = Vector3.ZERO
+					data["catch_timer"] = 0.0
+					data["state"] = "search"
+					data["search_timer"] = 4.0
+					_set_status("Тебя поймали. Ты вернулся ко входу — попробуй двигаться тише.")
+					continue
+			"search":
+				data["search_timer"] = float(data["search_timer"]) - delta
+				destination = Vector3(data["last_known"].x, npc.position.y, data["last_known"].z)
+				move_speed = 1.15
+				data["suspicion"] = maxf(0.0, float(data["suspicion"]) - 14.0 * delta)
+				if float(data["search_timer"]) <= 0.0 or npc.global_position.distance_to(destination) < 0.45:
+					data["state"] = "patrol"
+					data["catch_timer"] = 0.0
+					continue
+
+		if state == "suspicious":
+			var look_target := Vector3(player.global_position.x, npc.position.y, player.global_position.z)
+			if npc.global_position.distance_to(look_target) > 0.1:
+				npc.look_at(look_target, Vector3.UP)
+			continue
+
+		var direction := destination - npc.global_position
 		if direction.length() > 0.12:
-			npc.position = npc.position.move_toward(destination, float(data["speed"]) * delta)
-			npc.look_at(destination, Vector3.UP)
-		else:
-			data["target"] = (target_index + 1) % points.size()
+			npc.position = npc.position.move_toward(destination, move_speed * delta)
+			if state == "patrol" or state == "chase" or state == "search":
+				npc.look_at(destination, Vector3.UP)
 
 
 func _update_detection(delta: float) -> void:
 	if not player or not camera:
 		return
-	var spotted := false
+
+	var highest_alert := 0.0
+	var any_chasing := false
+	var any_searching := false
+
 	for data in npc_data:
 		var npc: Node3D = data["node"]
 		var to_player := player.global_position + Vector3(0.0, 1.2, 0.0) - (npc.global_position + Vector3(0.0, 1.55, 0.0))
 		var distance := to_player.length()
-		if distance > 10.0 or distance < 0.01:
-			continue
-		var forward := -npc.global_transform.basis.z
-		if forward.dot(to_player.normalized()) < 0.22:
-			continue
-		var ray := PhysicsRayQueryParameters3D.create(npc.global_position + Vector3(0.0, 1.55, 0.0), camera.global_position)
-		ray.collision_mask = 1
-		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-		if hit.is_empty() or hit.get("collider") == player:
-			spotted = true
-			break
+		var state: String = str(data["state"])
+		var can_see_player := false
+		var detection_range := 7.5 if not crouching else 5.0
 
-	if spotted:
-		alert_level += delta * (12.0 if crouching else 23.0)
-	else:
-		alert_level -= delta * 10.0
-	alert_level = clampf(alert_level, 0.0, 100.0)
-	if alert_level >= 100.0:
-		player.global_position = player_spawn
-		player.velocity = Vector3.ZERO
-		alert_level = 28.0
-		_set_status("Тебя заметили. Ты вернулся к главному входу.")
+		if distance <= detection_range and distance > 0.01:
+			var forward := -npc.global_transform.basis.z
+			if forward.dot(to_player.normalized()) > 0.12:
+				var ray := PhysicsRayQueryParameters3D.create(npc.global_position + Vector3(0.0, 1.55, 0.0), camera.global_position)
+				ray.collision_mask = 1
+				var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+				can_see_player = hit.is_empty() or hit.get("collider") == player
+
+		if can_see_player:
+			data["last_known"] = player.global_position
+			if state == "patrol" or state == "search":
+				data["state"] = "suspicious"
+				data["suspicion"] = maxf(float(data["suspicion"]), 12.0)
+				state = "suspicious"
+				_set_status("Кто-то тебя заметил. Отойди из поля зрения или спрячься.")
+			if state == "suspicious":
+				var gain := 9.0 if crouching else (13.0 if distance < 4.0 else 8.0)
+				data["suspicion"] = minf(100.0, float(data["suspicion"]) + gain * delta)
+				if float(data["suspicion"]) >= 100.0:
+					data["state"] = "chase"
+					data["catch_timer"] = 0.0
+					state = "chase"
+					_set_status("Тебя раскрыли! Уходи из поля зрения и не стой на месте.")
+			elif state == "chase":
+				data["suspicion"] = 100.0
+		else:
+			if state == "chase":
+				data["state"] = "search"
+				data["search_timer"] = 5.5
+				data["catch_timer"] = 0.0
+				state = "search"
+				_set_status("Преследователь потерял тебя. Он проверяет последнее место, где видел тебя.")
+			elif state == "suspicious":
+				data["suspicion"] = maxf(0.0, float(data["suspicion"]) - 7.5 * delta)
+				if float(data["suspicion"]) <= 0.0:
+					data["state"] = "patrol"
+					state = "patrol"
+
+		if state == "chase":
+			any_chasing = true
+			highest_alert = 100.0
+		elif state == "search":
+			any_searching = true
+			highest_alert = maxf(highest_alert, float(data["suspicion"]) * 0.7)
+		else:
+			highest_alert = maxf(highest_alert, float(data["suspicion"]))
+
+	alert_level = highest_alert
+	if alert_bar:
+		alert_bar.value = alert_level
+	if alert_caption:
+		if any_chasing:
+			alert_caption.text = "ПОГОНЯ"
+		elif any_searching:
+			alert_caption.text = "ПОИСК"
+		elif alert_level > 1.0:
+			alert_caption.text = "ПОДОЗРЕНИЕ"
+		else:
+			alert_caption.text = "СПОКОЙНО"
 
 
 func _spawn_pickups() -> void:
