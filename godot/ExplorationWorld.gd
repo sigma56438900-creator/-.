@@ -19,6 +19,10 @@ var alert_bar: ProgressBar
 var alert_caption: Label
 var gravity := 18.0
 var look_sensitivity := 0.0032
+var joystick_vector := Vector2.ZERO
+var joystick_touch_index := -1
+var joystick_base: Panel
+var joystick_knob: Panel
 
 
 func _ready() -> void:
@@ -42,7 +46,9 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not player:
 		return
-	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back") + joystick_vector
+	if input_vector.length() > 1.0:
+		input_vector = input_vector.normalized()
 	var forward := -camera.global_transform.basis.z
 	forward.y = 0.0
 	forward = forward.normalized()
@@ -63,12 +69,41 @@ func _physics_process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenDrag:
+	var viewport_size := get_viewport().get_visible_rect().size
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed and joystick_touch_index == -1 and touch.position.x < viewport_size.x * 0.42 and touch.position.y > viewport_size.y * 0.48:
+			joystick_touch_index = touch.index
+			_update_joystick(touch.position)
+		elif not touch.pressed and touch.index == joystick_touch_index:
+			joystick_touch_index = -1
+			joystick_vector = Vector2.ZERO
+			_update_joystick_visual()
+	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		if drag.position.x > get_viewport().get_visible_rect().size.x * 0.38 and drag.position.y < get_viewport().get_visible_rect().size.y * 0.78:
+		if drag.index == joystick_touch_index:
+			_update_joystick(drag.position)
+		elif drag.position.x > viewport_size.x * 0.38 and drag.position.y < viewport_size.y * 0.78:
 			_rotate_camera(drag.relative)
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_rotate_camera((event as InputEventMouseMotion).relative)
+
+
+func _update_joystick(screen_position: Vector2) -> void:
+	if not joystick_base:
+		return
+	var center := joystick_base.position + joystick_base.size * 0.5
+	var offset := screen_position - center
+	var radius := 52.0
+	if offset.length() > radius:
+		offset = offset.normalized() * radius
+	joystick_vector = offset / radius
+	_update_joystick_visual(offset)
+
+
+func _update_joystick_visual(offset := Vector2.ZERO) -> void:
+	if joystick_knob:
+		joystick_knob.position = Vector2(43.0, 43.0) + offset - Vector2(29.0, 29.0)
 
 
 func _rotate_camera(relative: Vector2) -> void:
@@ -108,6 +143,13 @@ func _build_environment() -> void:
 	environment.ambient_light_color = Color("#8b8290")
 	environment.ambient_light_energy = 0.42
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.fog_enabled = true
+	environment.fog_light_color = Color("#252027")
+	environment.fog_density = 0.006
+	environment.fog_sky_affect = 0.0
+	environment.adjustment_enabled = true
+	environment.adjustment_contrast = 1.08
+	environment.adjustment_saturation = 0.88
 	world.environment = environment
 	add_child(world)
 
@@ -116,6 +158,7 @@ func _build_environment() -> void:
 	sun.light_color = Color("#c7b5a0")
 	sun.light_energy = 0.32
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 42.0
 	add_child(sun)
 
 
@@ -535,16 +578,40 @@ func _build_hud() -> void:
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(status_label)
 
-	_make_hold_button(root, "▲", "move_forward", Vector2(96, 528))
-	_make_hold_button(root, "◀", "move_left", Vector2(26, 596))
-	_make_hold_button(root, "▼", "move_back", Vector2(96, 596))
-	_make_hold_button(root, "▶", "move_right", Vector2(166, 596))
+	_make_joystick(root)
 	_make_action_button(root, "ВЗЯТЬ", Vector2(1090, 540), Vector2(164, 62), Callable(self, "_try_interact"))
 	_make_action_button(root, "ПРИСЕСТЬ", Vector2(1090, 612), Vector2(164, 58), Callable(self, "_toggle_crouch"))
 	_make_action_button(root, "МЕНЮ", Vector2(1130, 22), Vector2(124, 48), Callable(self, "_return_to_menu"))
 
 
-func _make_hold_button(parent: Control, caption: String, action_name: String, at: Vector2) -> void:
+func _make_joystick(parent: Control) -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
+	joystick_base = Panel.new()
+	joystick_base.name = "MovementJoystickBase"
+	joystick_base.position = Vector2(42.0, viewport_size.y - 184.0)
+	joystick_base.size = Vector2(144.0, 144.0)
+	joystick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var base_style := StyleBoxFlat.new()
+	base_style.bg_color = Color(0.035, 0.025, 0.03, 0.52)
+	base_style.border_color = Color(0.68, 0.25, 0.29, 0.78)
+	base_style.set_border_width_all(2)
+	base_style.set_corner_radius_all(72)
+	joystick_base.add_theme_stylebox_override("panel", base_style)
+	parent.add_child(joystick_base)
+
+	joystick_knob = Panel.new()
+	joystick_knob.name = "MovementJoystickKnob"
+	joystick_knob.position = Vector2(43.0, 43.0)
+	joystick_knob.size = Vector2(58.0, 58.0)
+	joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var knob_style := StyleBoxFlat.new()
+	knob_style.bg_color = Color(0.48, 0.12, 0.16, 0.88)
+	knob_style.border_color = Color("#d58a83")
+	knob_style.set_border_width_all(2)
+	knob_style.set_corner_radius_all(29)
+	joystick_knob.add_theme_stylebox_override("panel", knob_style)
+	joystick_base.add_child(joystick_knob)
+
 	var button := Button.new()
 	button.text = caption
 	button.position = at
