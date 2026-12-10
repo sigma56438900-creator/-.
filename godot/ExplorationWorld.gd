@@ -267,21 +267,21 @@ func _build_room_furniture(center_x: float, side: int, center_z: float, room_typ
 				var dx := -2.7 + float(column) * 5.4
 				var dz := -2.2 + float(row) * 2.7
 				var desk_pos := Vector3(center_x + dx, 0.0, center_z + dz)
-				if not _spawn_generated_asset("res://generated/school_desk.glb", "BlenderDesk", desk_pos, Vector3(0.95, 0.95, 0.95)):
+				if not _spawn_generated_asset(self, "res://generated/school_desk.glb", "BlenderDesk", desk_pos, Vector3(0.95, 0.95, 0.95)):
 					var fallback_pos := desk_pos + Vector3(0.0, 0.78, 0.0)
 					_box("StudentDeskTop", Vector3(1.35, 0.10, 0.82), fallback_pos, wood)
 					for leg_x in [-0.52, 0.52]:
 						for leg_z in [-0.28, 0.28]:
 							_box("StudentDeskLeg", Vector3(0.055, 0.74, 0.055), Vector3(fallback_pos.x + leg_x, 0.37, fallback_pos.z + leg_z), metal)
 				var chair_pos := desk_pos + Vector3(0.0, 0.0, 0.88)
-				if not _spawn_generated_asset("res://generated/school_chair.glb", "BlenderChair", chair_pos, Vector3(0.82, 0.82, 0.82)):
+				if not _spawn_generated_asset(self, "res://generated/school_chair.glb", "BlenderChair", chair_pos, Vector3(0.82, 0.82, 0.82)):
 					_box("StudentChairSeat", Vector3(0.72, 0.10, 0.62), chair_pos + Vector3(0.0, 0.48, 0.0), Color("#30221d"))
 					_box("StudentChairBack", Vector3(0.72, 0.62, 0.09), chair_pos + Vector3(0.0, 0.82, 0.28), wood)
 	elif room_type == "library" or room_type == "archive" or room_type == "storage":
 		for shelf_index in range(3):
 			var shelf_x := center_x - 3.2 + float(shelf_index) * 3.2
 			var cabinet_pos := Vector3(shelf_x, 0.0, center_z + float(side) * 3.4)
-			if not _spawn_generated_asset("res://generated/archive_cabinet.glb", "BlenderArchiveCabinet", cabinet_pos, Vector3(0.88, 0.88, 0.88)):
+			if not _spawn_generated_asset(self, "res://generated/archive_cabinet.glb", "BlenderArchiveCabinet", cabinet_pos, Vector3(0.88, 0.88, 0.88)):
 				_box("Bookcase", Vector3(0.28, 2.35, 1.0), cabinet_pos + Vector3(0.0, 1.2, 0.0), Color("#3d2923"))
 				for level in range(4):
 					_box("BookcaseShelf", Vector3(1.45, 0.07, 0.92), cabinet_pos + Vector3(0.0, 0.45 + float(level) * 0.52, 0.0), Color("#644532"))
@@ -290,11 +290,11 @@ func _build_room_furniture(center_x: float, side: int, center_z: float, room_typ
 			var table_x := center_x - 2.3 + float(table_index) * 4.6
 			_box("CafeteriaTable", Vector3(1.9, 0.12, 1.1), Vector3(table_x, 0.78, center_z), Color("#6a5140"))
 	else:
-		if not _spawn_generated_asset("res://generated/archive_cabinet.glb", "BlenderRoomCabinet", Vector3(center_x, 0.0, center_z + float(side) * 3.8), Vector3(0.9, 0.9, 0.9)):
+		if not _spawn_generated_asset(self, "res://generated/archive_cabinet.glb", "BlenderRoomCabinet", Vector3(center_x, 0.0, center_z + float(side) * 3.8), Vector3(0.9, 0.9, 0.9)):
 			_box("WallCabinet", Vector3(2.0, 1.5, 0.5), Vector3(center_x, 1.35, center_z + float(side) * 3.8), Color("#46352e"))
 
 
-func _spawn_generated_asset(path: String, node_name: String, at: Vector3, scale_value: Vector3 = Vector3.ONE) -> bool:
+func _spawn_generated_asset(parent: Node3D, path: String, node_name: String, at: Vector3, scale_value: Vector3 = Vector3.ONE) -> bool:
 	if not ResourceLoader.exists(path):
 		return false
 	var packed := load(path) as PackedScene
@@ -306,7 +306,7 @@ func _spawn_generated_asset(path: String, node_name: String, at: Vector3, scale_
 	instance.name = node_name
 	instance.position = at
 	instance.scale = scale_value
-	add_child(instance)
+	parent.add_child(instance)
 	return true
 
 
@@ -505,7 +505,7 @@ func _create_pickup(kind: String, at: Vector3) -> void:
 	add_child(area)
 
 	if kind == "notebook":
-		if not _spawn_generated_asset("res://generated/mystery_notebook.glb", "BlenderMysteryNotebook", Vector3.ZERO, Vector3(0.55, 0.55, 0.55)):
+		if not _spawn_generated_asset(area, "res://generated/mystery_notebook.glb", "BlenderMysteryNotebook", Vector3.ZERO, Vector3(0.55, 0.55, 0.55)):
 			_box_child(area, "LeatherNotebook", Vector3(0.72, 0.08, 0.55), Vector3(0.0, 0.0, 0.0), Color("#39201d"))
 			_box_child(area, "NotebookPages", Vector3(0.66, 0.035, 0.49), Vector3(0.0, 0.052, 0.0), Color("#d6c6a5"))
 			_box_child(area, "NotebookEmblem", Vector3(0.12, 0.015, 0.12), Vector3(0.0, 0.075, 0.0), Color("#b38a4e"))
