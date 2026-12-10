@@ -515,7 +515,8 @@ func _update_npcs(delta: float) -> void:
 					continue
 
 		if state == "suspicious":
-			var look_target := Vector3(player.global_position.x, npc.position.y, player.global_position.z)
+			var last_known: Vector3 = data["last_known"]
+			var look_target := Vector3(last_known.x, npc.position.y, last_known.z)
 			if npc.global_position.distance_to(look_target) > 0.1:
 				npc.look_at(look_target, Vector3.UP)
 			continue
