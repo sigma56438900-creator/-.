@@ -27,6 +27,46 @@ BRASS = material("Old brass", (0.48, 0.31, 0.12), 0.78, 0.3)
 LEATHER = material("Dark leather", (0.105, 0.045, 0.035), 0.0, 0.78)
 PAPER = material("Yellowed paper", (0.66, 0.57, 0.39), 0.0, 0.92)
 
+def generate_surface_texture(filename, base, style, size=512):
+    """Create small, seamless, game-ready surface textures without external downloads."""
+    image = bpy.data.images.new(filename, width=size, height=size, alpha=False)
+    pixels = []
+    for y in range(size):
+        v = y / float(size)
+        for x in range(size):
+            u = x / float(size)
+            noise = (math.sin((x * 127.1 + y * 311.7) * 0.017) * 43758.5453) % 1.0
+            if style == "plaster":
+                stain = math.sin(u * math.tau * 3.0 + math.sin(v * math.tau * 2.0)) * 0.035
+                grain = (noise - 0.5) * 0.10
+                factor = 0.91 + stain + grain
+            elif style == "floor":
+                gx = (x % 128) / 128.0
+                gy = (y % 128) / 128.0
+                grout = 0.48 if gx < 0.025 or gy < 0.025 else 1.0
+                tile = 0.92 + 0.06 * math.sin((x // 128) * 2.1 + (y // 128) * 1.7)
+                factor = grout * tile + (noise - 0.5) * 0.07
+            else:
+                grain_wave = math.sin(v * math.tau * 38.0 + math.sin(u * math.tau * 5.0) * 2.2)
+                factor = 0.88 + grain_wave * 0.075 + (noise - 0.5) * 0.08
+            pixels.extend((
+                max(0.0, min(1.0, base[0] * factor)),
+                max(0.0, min(1.0, base[1] * factor)),
+                max(0.0, min(1.0, base[2] * factor)),
+                1.0
+            ))
+    image.pixels = pixels
+    image.filepath_raw = os.path.join(OUT, filename + ".png")
+    image.file_format = "PNG"
+    image.save()
+    bpy.data.images.remove(image)
+
+
+def generate_surface_textures():
+    generate_surface_texture("aged_plaster", (0.30, 0.27, 0.28), "plaster")
+    generate_surface_texture("worn_school_floor", (0.20, 0.17, 0.16), "floor")
+    generate_surface_texture("dark_wood_grain", (0.19, 0.095, 0.052), "wood")
+
 def cube(name, loc, scale, mat, bevel=0.025):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     o = bpy.context.object
@@ -107,6 +147,7 @@ def make_notebook():
             cube("Brass corner", (x,y,0.14), (0.075,0.075,0.018), BRASS, 0.008)
     export_asset("mystery_notebook.glb")
 
+generate_surface_textures()
 make_desk()
 make_chair()
 make_cabinet()
