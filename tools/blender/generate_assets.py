@@ -82,9 +82,22 @@ def apply_generated_texture(mat, filename):
     texture.image = image
     texture.extension = "REPEAT"
     texture.interpolation = "Linear"
-    links.new(texcoord.outputs["Generated"], mapping.inputs["Vector"])
+    # glTF exports UV coordinates, not Blender's Generated coordinates.
+    links.new(texcoord.outputs["UV"], mapping.inputs["Vector"])
     links.new(mapping.outputs["Vector"], texture.inputs["Vector"])
     links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+
+def ensure_export_uvs(obj):
+    """Create a valid UV projection before exporting each mesh to glTF."""
+    if obj.type != "MESH":
+        return
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.cube_project(cube_size=1.0)
+    bpy.ops.object.mode_set(mode="OBJECT")
 
 def cube(name, loc, scale, mat, bevel=0.025):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
@@ -114,6 +127,10 @@ def cylinder(name, loc, radius, depth, mat, rotation=None):
     return o
 
 def export_asset(filename):
+    bpy.ops.object.select_all(action="DESELECT")
+    mesh_objects = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    for obj in mesh_objects:
+        ensure_export_uvs(obj)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, filename), export_format="GLB",
                               use_selection=True, export_apply=True)
