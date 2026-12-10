@@ -299,12 +299,7 @@ func _build_room_furniture(center_x: float, side: int, center_z: float, room_typ
 				var dx := -2.7 + float(column) * 5.4
 				var dz := -2.2 + float(row) * 2.7
 				var desk_pos := Vector3(center_x + dx, 0.0, center_z + dz)
-				if not _spawn_generated_asset(self, "res://generated/school_desk.glb", "BlenderDesk", desk_pos, Vector3(0.95, 0.95, 0.95)):
-					var fallback_pos := desk_pos + Vector3(0.0, 0.78, 0.0)
-					_box("StudentDeskTop", Vector3(1.35, 0.10, 0.82), fallback_pos, wood)
-					for leg_x in [-0.52, 0.52]:
-						for leg_z in [-0.28, 0.28]:
-							_box("StudentDeskLeg", Vector3(0.055, 0.74, 0.055), Vector3(fallback_pos.x + leg_x, 0.37, fallback_pos.z + leg_z), metal)
+				_build_student_desk(desk_pos)
 				var chair_pos := desk_pos + Vector3(0.0, 0.0, 0.88)
 				if not _spawn_generated_asset(self, "res://generated/school_chair.glb", "BlenderChair", chair_pos, Vector3(0.82, 0.82, 0.82)):
 					_box("StudentChairSeat", Vector3(0.72, 0.10, 0.62), chair_pos + Vector3(0.0, 0.48, 0.0), Color("#30221d"))
@@ -324,6 +319,22 @@ func _build_room_furniture(center_x: float, side: int, center_z: float, room_typ
 	else:
 		if not _spawn_generated_asset(self, "res://generated/archive_cabinet.glb", "BlenderRoomCabinet", Vector3(center_x, 0.0, center_z + float(side) * 3.8), Vector3(0.9, 0.9, 0.9)):
 			_box("WallCabinet", Vector3(2.0, 1.5, 0.5), Vector3(center_x, 1.35, center_z + float(side) * 3.8), Color("#46352e"))
+
+
+func _build_student_desk(at: Vector3) -> void:
+	# Build desks with native Godot materials instead of the GLB whose wood surfaces render white.
+	var wood := Color("#3f2921")
+	var worn_wood := Color("#56392b")
+	var metal := Color("#292d31")
+	_box("StudentDeskTop", Vector3(1.42, 0.12, 0.88), at + Vector3(0.0, 0.78, 0.0), wood)
+	_box("StudentDeskFrontApron", Vector3(1.25, 0.30, 0.10), at + Vector3(0.0, 0.59, -0.37), worn_wood)
+	_box("StudentDeskSideApron", Vector3(0.10, 0.30, 0.62), at + Vector3(-0.625, 0.59, 0.0), worn_wood)
+	_box("StudentDeskSideApron", Vector3(0.10, 0.30, 0.62), at + Vector3(0.625, 0.59, 0.0), worn_wood)
+	for x_offset in [-0.59, 0.59]:
+		for z_offset in [-0.32, 0.32]:
+			_box("StudentDeskLeg", Vector3(0.065, 0.74, 0.065), at + Vector3(x_offset, 0.37, z_offset), metal)
+	_box("StudentDeskDrawer", Vector3(0.48, 0.16, 0.035), at + Vector3(0.0, 0.65, -0.425), wood)
+	_box("StudentDeskDrawerPull", Vector3(0.12, 0.025, 0.025), at + Vector3(0.0, 0.65, -0.45), Color("#b18a50"))
 
 
 func _spawn_generated_asset(parent: Node3D, path: String, node_name: String, at: Vector3, scale_value: Vector3 = Vector3.ONE) -> bool:
