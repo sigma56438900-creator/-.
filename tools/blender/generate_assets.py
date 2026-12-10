@@ -67,6 +67,25 @@ def generate_surface_textures():
     generate_surface_texture("worn_school_floor", (0.20, 0.17, 0.16), "floor")
     generate_surface_texture("dark_wood_grain", (0.19, 0.095, 0.052), "wood")
 
+def apply_generated_texture(mat, filename):
+    """Embed a generated image in the material so exported GLBs keep their surface detail."""
+    image_path = os.path.join(OUT, filename)
+    image = bpy.data.images.load(image_path, check_existing=True)
+    image.pack()
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    texcoord = nodes.new("ShaderNodeTexCoord")
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (2.0, 2.0, 2.0)
+    texture = nodes.new("ShaderNodeTexImage")
+    texture.image = image
+    texture.extension = "REPEAT"
+    texture.interpolation = "Linear"
+    links.new(texcoord.outputs["Generated"], mapping.inputs["Vector"])
+    links.new(mapping.outputs["Vector"], texture.inputs["Vector"])
+    links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+
 def cube(name, loc, scale, mat, bevel=0.025):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     o = bpy.context.object
@@ -148,6 +167,7 @@ def make_notebook():
     export_asset("mystery_notebook.glb")
 
 generate_surface_textures()
+apply_generated_texture(WOOD, "dark_wood_grain.png")
 make_desk()
 make_chair()
 make_cabinet()
