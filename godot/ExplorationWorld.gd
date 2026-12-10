@@ -140,23 +140,23 @@ func _build_environment() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("#100f12")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#8b8290")
-	environment.ambient_light_energy = 0.52
+	environment.ambient_light_color = Color("#a49aa0")
+	environment.ambient_light_energy = 0.78
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
 	environment.fog_light_color = Color("#252027")
-	environment.fog_density = 0.006
+	environment.fog_density = 0.0038
 	environment.fog_sky_affect = 0.0
 	environment.adjustment_enabled = true
-	environment.adjustment_contrast = 1.08
-	environment.adjustment_saturation = 0.88
+	environment.adjustment_contrast = 1.04
+	environment.adjustment_saturation = 0.94
 	world.environment = environment
 	add_child(world)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -22.0, 0.0)
 	sun.light_color = Color("#c7b5a0")
-	sun.light_energy = 0.38
+	sun.light_energy = 0.52
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 42.0
 	add_child(sun)
@@ -198,15 +198,15 @@ func _build_school() -> void:
 		diffuser_material.albedo_color = Color("#d8cbb1")
 		diffuser_material.emission_enabled = true
 		diffuser_material.emission = Color("#bca98b")
-		diffuser_material.emission_energy_multiplier = 0.65
+		diffuser_material.emission_energy_multiplier = 1.15
 		diffuser.material_override = diffuser_material
 		diffuser.position = Vector3(x, 3.655, 0.0)
 		add_child(diffuser)
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(x, 3.30, 0.0)
 		lamp.light_color = Color("#d8c6a5")
-		lamp.light_energy = 1.05
-		lamp.omni_range = 12.0
+		lamp.light_energy = 1.4
+		lamp.omni_range = 14.0
 		lamp.shadow_enabled = false
 		add_child(lamp)
 
@@ -246,8 +246,8 @@ func _build_room(center_x: float, side: int, center_z: float, room_name: String,
 	var room_light := OmniLight3D.new()
 	room_light.position = Vector3(center_x, 3.2, center_z)
 	room_light.light_color = Color("#c5a17b")
-	room_light.light_energy = 0.55
-	room_light.omni_range = 8.5
+	room_light.light_energy = 1.25
+	room_light.omni_range = 10.5
 	room_light.shadow_enabled = false
 	add_child(room_light)
 
