@@ -226,6 +226,22 @@ func _build_room(center_x: float, side: int, center_z: float, room_name: String,
 	_box("DoorFrameLeft", Vector3(0.10, 2.9, 0.16), Vector3(center_x - 1.2, 1.45, sign_z), Color("#806044"))
 	_box("DoorFrameRight", Vector3(0.10, 2.9, 0.16), Vector3(center_x + 1.2, 1.45, sign_z), Color("#806044"))
 
+	# Open, detailed wooden door with inset panels and a brass handle.
+	var door_pivot := Node3D.new()
+	door_pivot.name = "RoomDoor_" + room_name
+	door_pivot.position = Vector3(center_x - 1.1, 0.0, sign_z - float(side) * 0.08)
+	door_pivot.rotation.y = -float(side) * deg_to_rad(68.0)
+	add_child(door_pivot)
+	_box_child(door_pivot, "DoorLeaf", Vector3(2.15, 2.72, 0.12), Vector3(1.075, 1.36, 0.0), Color("#3d2923"))
+	_box_child(door_pivot, "DoorUpperPanel", Vector3(1.62, 0.82, 0.035), Vector3(1.075, 1.91, 0.078), Color("#51382c"))
+	_box_child(door_pivot, "DoorLowerPanel", Vector3(1.62, 0.72, 0.035), Vector3(1.075, 0.78, 0.078), Color("#51382c"))
+	_sphere_child(door_pivot, "DoorBrassHandle", Vector3(0.065, 0.065, 0.065), Vector3(1.86, 1.35, 0.12), Color("#c49a52"))
+
+	# Worn wooden skirting makes the room geometry read less like plain blocks.
+	_box("RoomOuterSkirting", Vector3(9.7, 0.18, 0.12), Vector3(center_x, 0.12, float(side) * 12.56), Color("#49342c"))
+	_box("RoomLeftSkirting", Vector3(0.12, 0.18, 9.7), Vector3(center_x - 4.88, 0.12, center_z), Color("#49342c"))
+	_box("RoomRightSkirting", Vector3(0.12, 0.18, 9.7), Vector3(center_x + 4.88, 0.12, center_z), Color("#49342c"))
+
 	_box("RoomSign", Vector3(1.8, 0.42, 0.08), Vector3(center_x, 2.95, sign_z - float(side) * 0.18), Color("#654638"))
 	var sign := Label3D.new()
 	sign.text = room_name
@@ -243,6 +259,22 @@ func _build_room(center_x: float, side: int, center_z: float, room_name: String,
 		_box("WindowSill", Vector3(1.9, 0.10, 0.22), Vector3(wx, 1.48, float(side) * 12.45), Color("#70523f"))
 
 	_build_room_furniture(center_x, side, center_z, room_type)
+
+	# Visible ceiling diffuser plus a warmer, stronger practical light.
+	_box("RoomCeilingLampHousing", Vector3(1.25, 0.10, 0.58), Vector3(center_x, 3.72, center_z), Color("#403b38"))
+	var room_diffuser := MeshInstance3D.new()
+	var room_diffuser_mesh := BoxMesh.new()
+	room_diffuser_mesh.size = Vector3(1.04, 0.025, 0.38)
+	room_diffuser.mesh = room_diffuser_mesh
+	var room_diffuser_material := StandardMaterial3D.new()
+	room_diffuser_material.albedo_color = Color("#e6d9c4")
+	room_diffuser_material.emission_enabled = true
+	room_diffuser_material.emission = Color("#d6bd94")
+	room_diffuser_material.emission_energy_multiplier = 1.25
+	room_diffuser.material_override = room_diffuser_material
+	room_diffuser.position = Vector3(center_x, 3.655, center_z)
+	add_child(room_diffuser)
+
 	var room_light := OmniLight3D.new()
 	room_light.position = Vector3(center_x, 3.2, center_z)
 	room_light.light_color = Color("#c5a17b")
