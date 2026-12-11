@@ -1,0 +1,71 @@
+name: Generate 3D model with TRELLIS.2
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_path:
+        description: "Repository path to reference image (PNG/JPG/WebP)"
+        required: true
+        default: "godot/reference/teacher.png"
+        type: string
+      resolution:
+        description: "TRELLIS.2 generation resolution"
+        required: true
+        default: "1024"
+        type: choice
+        options: ["512", "1024", "1536"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trellis2-generation
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate GLB on Hugging Face ZeroGPU
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install API dependency
+        run: python -m pip install --disable-pip-version-check requests
+      - name: Validate reference image
+        shell: bash
+        env:
+          IMAGE_PATH: ${{ inputs.image_path }}
+        run: |
+          set -euo pipefail
+          if [[ "$IMAGE_PATH" != godot/reference/* ]]; then
+            echo "image_path must be inside godot/reference/."
+            exit 1
+          fi
+          test -f "$IMAGE_PATH" || {
+            echo "Reference image not found: $IMAGE_PATH"
+            echo "Upload a PNG/JPG/WebP image to godot/reference/ and rerun."
+            exit 1
+          }
+      - name: Generate and download GLB with official TRELLIS.2 Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          IMAGE_PATH: ${{ inputs.image_path }}
+          RESOLUTION: ${{ inputs.resolution }}
+        run: |
+          set -euo pipefail
+          python tools/trellis/generate.py \
+            --image "$IMAGE_PATH" \
+            --resolution "$RESOLUTION" \
+            --output build/trellis-output/model.glb
+      - name: Upload generated 3D model
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLACK-INK-TRELLIS2-GLB
+          path: build/trellis-output/model.glb
+          if-no-files-found: error
+          retention-days: 14
