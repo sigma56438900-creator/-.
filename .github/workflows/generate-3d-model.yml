@@ -39,7 +39,7 @@ jobs:
       - name: Validate reference image
         shell: bash
         env:
-          IMAGE_PATH: \${{ inputs.image_path }}
+          IMAGE_PATH: ${{ inputs.image_path }}
         run: |
           set -euo pipefail
           if [[ "$IMAGE_PATH" != godot/reference/* ]]; then
@@ -53,9 +53,9 @@ jobs:
           }
       - name: Generate and download GLB with official TRELLIS.2 Space
         env:
-          HF_TOKEN: \${{ secrets.HF_TOKEN }}
-          IMAGE_PATH: \${{ inputs.image_path }}
-          RESOLUTION: \${{ inputs.resolution }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          IMAGE_PATH: ${{ inputs.image_path }}
+          RESOLUTION: ${{ inputs.resolution }}
         run: |
           set -euo pipefail
           python tools/trellis/generate.py \
